@@ -1,0 +1,24 @@
+﻿ÖRNEK KÂĞITLAR
+
+Programı yazıcı ve telefon olmadan denemek içindir. Adlar ve numaralar uydurmadır; fotoğraflar telefonla çekilmiş gibi eğik ve gölgeli olarak üretilmiştir.
+
+1. Programın kendi optik formu (sınavda "Optik cevap formu" seçilir)
+
+optik-form-bos.pdf                          Boş form; yazdırılıp elle doldurulabilir
+foto-01-cevap-anahtari.jpg                  20 soruluk cevap anahtarı: BDACE ABDCE CABED DEBAC
+foto-02-ogrenci-2026001-tam.jpg             Eğik ve gölgeli: 20 doğru
+foto-03-ogrenci-2026002-cift-isaret.jpg     4. soruda çift işaret, 13. soru yanlış, 19 ve 20 boş: 16 doğru, 2 yanlış, 2 boş
+foto-04-ogrenci-ad-yok.jpg                  Ad soyad yazılmamış
+foto-05-ogrenci-belirsiz-isaret.jpg         Ters çekilmiş, 8. soruda soluk işaret: program tahmin etmez, sorar
+
+2. serbest klasörü: öğretmenin kendi soru kâğıdı
+
+ornek-sinav-ogretmen.pdf                    2 sayfalık, 6 soruluk örnek sınav
+
+Buradaki fotoğrafların üzerindeki QR kod 1 numaralı sınava aittir. Yalnızca programda ilk açılan sınav "Serbest sınav kâğıdı" türündeyse okunur.
+
+3. sablon klasörü: başka kurumların formları
+
+pembe-01-bos-form-foto.jpg                  Şablon oluşturmak için boş form
+pembe-02 ... pembe-05                       Bu formun cevap anahtarı ve öğrenci kâğıtları
+siyah-01 ... siyah-04                       İkinci bir form ve kâğıtları
