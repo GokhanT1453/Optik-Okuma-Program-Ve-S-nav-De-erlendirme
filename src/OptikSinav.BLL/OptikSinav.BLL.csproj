@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- İş katmanı: sınav kuralları, yetkiler, raporlar. Veritabanına (DAL) ve görüntü okumaya (Omr) erişir; ekranları (UI)
+       bilmez. ASP.NET Core burada bilerek yoktur: dosya yükleme, oturum ve klasör bilgisi UI'dan verilir.
+       PrivateAssets="compile": veritabanı, bu projeyi kullanan UI'a geçmez. Bir denetleyicide veritabanına doğrudan
+       erişilirse site derlenmez; işi yapan servis buraya yazılır. -->
+  <ItemGroup>
+    <ProjectReference Include="..\OptikSinav.Entities\OptikSinav.Entities.csproj" />
+    <ProjectReference Include="..\OptikSinav.Helpers\OptikSinav.Helpers.csproj" />
+    <ProjectReference Include="..\OptikSinav.DAL\OptikSinav.DAL.csproj" PrivateAssets="compile" />
+    <ProjectReference Include="..\OptikSinav.Omr\OptikSinav.Omr.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- Word belgesi (.docx) için; ClosedXML'in kullandığı sürümle aynı. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.1.1" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageReference Include="PdfPig" Version="0.1.15" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
