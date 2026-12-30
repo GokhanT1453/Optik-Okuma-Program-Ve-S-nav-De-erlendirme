@@ -1,0 +1,12 @@
+# Satır sonları depoda LF, Windows'ta çalışırken CRLF
+* text=auto
+*.sln text eol=crlf
+*.sql text
+*.cs text
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
