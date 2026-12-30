@@ -155,9 +155,8 @@ public class PhoneCameraHttpsTests
     {
         await using var app = new ApiFactory();
         // Kapı doluysa sıradaki boş kapıya geçer
-        using var busy = new TcpListener(IPAddress.Loopback, 0);
-        busy.Start();
-        int httpsPort = ((IPEndPoint)busy.LocalEndpoint).Port, httpPort = FreePort();
+        using var busy = HoldPort(20000);
+        int httpsPort = ((IPEndPoint)busy.LocalEndpoint).Port, httpPort = FreePort(26000);
         var certificateFile = Path.Combine(app.TempDir, "https", "telefon.pfx");
         await using var server = app.WithWebHostBuilder(b =>
         {
@@ -226,10 +225,30 @@ public class PhoneCameraHttpsTests
         }
     }
 
-    private static int FreePort()
+    private static int FreePort(int from)
     {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
+        using var probe = HoldPort(from);
         return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+
+    /// <summary>
+    /// Verilen sayıdan başlayan 4000 kapıdan boş birini tutar. Kapı 0 istenseydi Windows, giden bağlantılara da dağıttığı 49152 ve üstünden
+    /// verirdi; sunucu açılana kadar o kapıyı veya komşusunu aynı anda çalışan başka bir test kapabilirdi.
+    /// </summary>
+    private static TcpListener HoldPort(int from)
+    {
+        while (true)
+        {
+            var listener = new TcpListener(IPAddress.Loopback, Random.Shared.Next(from, from + 4000));
+            try
+            {
+                listener.Start();
+                return listener;
+            }
+            catch (SocketException)
+            {
+                listener.Dispose(); // dolu: başka bir kapı dene
+            }
+        }
     }
 }
