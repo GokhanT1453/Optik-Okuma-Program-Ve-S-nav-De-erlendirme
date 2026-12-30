@@ -1,0 +1,43 @@
+<local:GlassWindow x:Class="OptikSinav.Desktop.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:OptikSinav.Desktop"
+        Title="Optik Sınav" Icon="Assets/OptikSinav.ico"
+        Width="640" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="28,24">
+        <TextBlock x:Name="Heading" Text="Optik Sınav'a hoş geldiniz" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock x:Name="Intro" Margin="0,8,0,16" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+
+        <Grid Height="190">
+            <ListBox x:Name="Sources" BorderBrush="{StaticResource Line}" Padding="4" SelectionChanged="OnSelectionChanged"
+                     MouseDoubleClick="OnUseSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Bulunan veriler">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="6">
+                            <TextBlock FontWeight="SemiBold">
+                                <Run Text="{Binding ExamCount, Mode=OneWay}" /><Run Text=" sınav · son kullanım " /><Run Text="{Binding LastChange, Mode=OneWay, StringFormat=dd.MM.yyyy HH:mm}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding Folder, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="ListMessage" Text="Bilgisayarınızdaki eski veriler aranıyor…" IsHitTestVisible="False" Margin="24,0"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+        </Grid>
+
+        <WrapPanel Margin="0,10,0,0">
+            <Button x:Name="FolderButton" Content="Başka klasör seç…" Style="{StaticResource Secondary}" Click="OnChooseFolder" />
+            <Button x:Name="BackupButton" Content="Yedek dosyası seç…" Style="{StaticResource Secondary}" Margin="8,0,0,0" Click="OnChooseBackup" />
+        </WrapPanel>
+
+        <TextBlock x:Name="Note" Margin="0,16,0,0" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Muted}" />
+        <ProgressBar x:Name="Progress" IsIndeterminate="True" Height="4" Margin="0,14,0,0" BorderThickness="0" Visibility="Hidden" Foreground="{StaticResource Blue}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="EmptyButton" Content="Boş başla" Style="{StaticResource Secondary}" Click="OnEmpty" />
+            <Button x:Name="UseButton" Content="Seçilen veriyi kopyala" Style="{StaticResource Primary}" Margin="8,0,0,0" IsEnabled="False" IsDefault="True" Click="OnUseSelected" />
+        </StackPanel>
+    </StackPanel>
+</local:GlassWindow>

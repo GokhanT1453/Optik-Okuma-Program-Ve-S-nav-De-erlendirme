@@ -1,0 +1,163 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:OptikSinav.Desktop">
+    <!-- Renkler sitenin giriş sayfasıyla aynı -->
+    <SolidColorBrush x:Key="Navy" Color="#12245A" />
+    <SolidColorBrush x:Key="Blue" Color="#1D3A8A" />
+    <SolidColorBrush x:Key="Ink" Color="#0F172A" />
+    <SolidColorBrush x:Key="Muted" Color="#5B677A" />
+    <SolidColorBrush x:Key="Amber" Color="#9A5B00" />
+    <SolidColorBrush x:Key="Line" Color="#D5DCE8" />
+    <SolidColorBrush x:Key="Soft" Color="#F4F7FC" />
+    <!-- Başlık çubuğu: camın üzerindeki ince mavi beyaz örtü (yazı her arka planda okunsun) ve cam yoksa kullanılan düz renk -->
+    <SolidColorBrush x:Key="GlassTint" Color="#66E6EFFF" />
+    <SolidColorBrush x:Key="SolidBar" Color="#E3ECFD" />
+    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <ControlTemplate x:Key="FlatButton" TargetType="Button">
+        <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".85" /></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#5B8CFF" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".45" /></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="Primary" TargetType="Button">
+        <Setter Property="Template" Value="{StaticResource FlatButton}" />
+        <Setter Property="Background" Value="{StaticResource Blue}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <Style x:Key="Secondary" TargetType="Button" BasedOn="{StaticResource Primary}">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <!-- Başlık çubuğundaki düğmeler (Geri, Yenile, Telefonu bağla, Veriler) -->
+    <Style x:Key="Bar" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Navy}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="Inner" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#99FFFFFF" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Background" Value="#CCFFFFFF" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Blue}" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Inner" Property="Opacity" Value=".45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Küçült, ekranı kapla, kapat -->
+    <Style x:Key="Caption" TargetType="Button">
+        <Setter Property="Width" Value="46" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Navy}" />
+        <Setter Property="FontFamily" Value="{StaticResource Icons}" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Box" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#99FFFFFF" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CloseCaption" TargetType="Button" BasedOn="{StaticResource Caption}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Box" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="#C42B1C" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bütün pencereler: üstte saydam çubuk, altında pencerenin kendi içeriği -->
+    <Style TargetType="local:GlassWindow">
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        <Setter Property="Background" Value="White" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:GlassWindow">
+                    <DockPanel>
+                        <Border x:Name="BarBox" DockPanel.Dock="Top" Background="{StaticResource SolidBar}" Padding="{TemplateBinding BarPadding}">
+                            <DockPanel Height="44">
+                                <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource CloseCaption}" Content="&#xE8BB;"
+                                        Command="{x:Static SystemCommands.CloseWindowCommand}" AutomationProperties.Name="Kapat" />
+                                <Button x:Name="MaximizeButton" DockPanel.Dock="Right" Style="{StaticResource Caption}" Content="&#xE922;"
+                                        Command="{x:Static SystemCommands.MaximizeWindowCommand}" AutomationProperties.Name="Ekranı kapla" />
+                                <Button x:Name="MinimizeButton" DockPanel.Dock="Right" Style="{StaticResource Caption}" Content="&#xE921;"
+                                        Command="{x:Static SystemCommands.MinimizeWindowCommand}" AutomationProperties.Name="Küçült" />
+                                <Image DockPanel.Dock="Left" Source="{TemplateBinding Icon}" Width="18" Height="18" Margin="14,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="Caption" DockPanel.Dock="Left" Text="{TemplateBinding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Navy}"
+                                           VerticalAlignment="Center" Margin="0,0,14,1" TextTrimming="CharacterEllipsis" />
+                                <ContentPresenter Content="{TemplateBinding TitleBar}" />
+                            </DockPanel>
+                        </Border>
+                        <Border Background="{TemplateBinding Background}">
+                            <AdornerDecorator><ContentPresenter /></AdornerDecorator>
+                        </Border>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsGlass" Value="True"><Setter TargetName="BarBox" Property="Background" Value="{StaticResource GlassTint}" /></Trigger>
+                        <Trigger Property="IsActive" Value="False"><Setter TargetName="Caption" Property="Opacity" Value=".7" /></Trigger>
+                        <Trigger Property="IsMaximizeHot" Value="True"><Setter TargetName="MaximizeButton" Property="Background" Value="#99FFFFFF" /></Trigger>
+                        <Trigger Property="WindowState" Value="Maximized">
+                            <Setter TargetName="MaximizeButton" Property="Content" Value="&#xE923;" />
+                            <Setter TargetName="MaximizeButton" Property="AutomationProperties.Name" Value="Önceki boyut" />
+                        </Trigger>
+                        <Trigger Property="ResizeMode" Value="NoResize">
+                            <Setter TargetName="MaximizeButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="MinimizeButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

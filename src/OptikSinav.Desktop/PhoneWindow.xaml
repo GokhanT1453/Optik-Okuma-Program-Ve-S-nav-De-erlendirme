@@ -1,0 +1,49 @@
+<local:GlassWindow x:Class="OptikSinav.Desktop.PhoneWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:OptikSinav.Desktop"
+        Title="Telefonu bağla" Icon="Assets/OptikSinav.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="28,24">
+        <!-- Kapalıyken -->
+        <StackPanel x:Name="OffPanel">
+            <TextBlock Text="Telefon bağlantısı kapalı" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                       Text="Açarsanız aynı Wi-Fi ağındaki telefonlar bu bilgisayardaki siteye girebilir. Yine de herkes kendi kullanıcı adı ve şifresiyle giriş yapar." />
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap"
+                       Text="Windows Güvenlik Duvarı izin sorarsa &quot;Özel ağlar&quot; seçiliyken &quot;İzin ver&quot;e basın. İzin verilmezse telefon bağlanamaz." />
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                       Text="Yalnızca ev veya okul gibi güvendiğiniz bir ağda açın; site adresi (http) şifresizdir." />
+            <Button Content="Telefon bağlantısını aç" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,18,0,0" IsDefault="True" Click="OnTurnOn" />
+        </StackPanel>
+
+        <!-- Açıkken -->
+        <StackPanel x:Name="OnPanel">
+            <TextBlock Text="Telefon bağlantısı açık" FontSize="20" FontWeight="SemiBold" />
+            <StackPanel x:Name="AddressPanel">
+                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                           Text="Telefon bu bilgisayarla aynı Wi-Fi ağında olmalı ve bu program açık kalmalı." />
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,14,0,0" HorizontalAlignment="Center">
+                    <Image x:Name="Qr" Width="200" Height="200" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Site adresinin karekodu" />
+                </Border>
+                <DockPanel Margin="0,14,0,0">
+                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Kopyala" Style="{StaticResource Secondary}" Margin="8,0,0,0" Click="OnCopy" />
+                    <TextBox x:Name="AddressBox" IsReadOnly="True" FontSize="17" Padding="8,6" VerticalContentAlignment="Center" BorderBrush="{StaticResource Line}" AutomationProperties.Name="Site adresi" />
+                </DockPanel>
+                <TextBlock Margin="0,14,0,0" TextWrapping="Wrap">
+                    <Run FontWeight="SemiBold" Text="iPhone veya tarayıcı:" /> <Run Text="kamerayı karekoda tutun, çıkan adresi açın." />
+                    <LineBreak /><Run FontWeight="SemiBold" Text="Android uygulaması:" /> <Run Text="bu adresi giriş ekranındaki sunucu adresine yazın." />
+                </TextBlock>
+                <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                           Text="Kâğıt çekerken köşe işaretli kamera için telefon güvenli (https) adrese geçer. İlk geçişte çıkan &quot;bağlantı gizli değil&quot; uyarısı beklenen bir şeydir: sertifikayı bu bilgisayar kendisi üretir." />
+                <TextBlock x:Name="PortNote" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{StaticResource Amber}" />
+            </StackPanel>
+            <TextBlock x:Name="NoNetwork" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource Amber}"
+                       Text="Bu bilgisayar şu an bir ağa bağlı görünmüyor. Wi-Fi'a bağlanıp bu pencereyi yeniden açın." />
+            <DockPanel Margin="0,20,0,0" LastChildFill="False">
+                <Button Content="Bağlantıyı kapat" Style="{StaticResource Secondary}" Click="OnTurnOff" />
+                <Button DockPanel.Dock="Right" Content="Tamam" Style="{StaticResource Primary}" IsDefault="True" IsCancel="True" />
+            </DockPanel>
+        </StackPanel>
+    </StackPanel>
+</local:GlassWindow>

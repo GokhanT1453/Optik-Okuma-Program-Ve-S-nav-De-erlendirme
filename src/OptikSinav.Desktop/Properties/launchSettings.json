@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Optik Sınav": {
+      "commandName": "Project"
+    },
+    "Optik Sınav - SQL Server": {
+      "commandName": "Project",
+      "commandLineArgs": "--sqlserver \"Server=.;Database=OptikSinav;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True\""
+    },
+    "Optik Sınav - SQL Server Express": {
+      "commandName": "Project",
+      "commandLineArgs": "--sqlserver \"Server=.\\SQLEXPRESS;Database=OptikSinav;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True\""
+    },
+    "Optik Sınav - LocalDB": {
+      "commandName": "Project",
+      "commandLineArgs": "--sqlserver \"Server=(localdb)\\MSSQLLocalDB;Database=OptikSinav;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True\""
+    }
+  }
+}

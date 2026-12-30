@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Windows masaüstü uygulaması. Sunucuyu (OptikSinav.UI) kendi klasöründeki "server" altından başlatır ve siteyi
+       kendi penceresinde gösterir. Visual Studio'da başlangıç projesi budur: F5 sunucuyu da derler (bkz. AddServer). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>OptikSinav</AssemblyName>
+    <RootNamespace>OptikSinav.Desktop</RootNamespace>
+    <StartupObject>OptikSinav.Desktop.Program</StartupObject>
+    <ApplicationIcon>Assets\OptikSinav.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.18.0</Version>
+    <Product>Optik Sınav</Product>
+    <Company>Sınav Sonuç ve Analiz Portalı</Company>
+    <NeutralLanguage>tr-TR</NeutralLanguage>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <!-- Sitedeki bir değişiklik bu projenin dosyalarını değiştirmez; Visual Studio "güncel" deyip eski sunucuyu açmasın. -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\OptikSinav.ico" />
+    <Resource Include="Assets\OptikSinav.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="ZXing.Net" Version="0.16.10" />
+  </ItemGroup>
+
+  <!-- Sunucu, programın çıktı klasöründeki "server" altına konur; program doğrudan çalıştırılabilir. Kurulum betiği sunucuyu
+       kendisi eklediği için bunu SkipServer=true ile kapatır. Sunucu ayrı bir program olduğundan kitaplık olarak başvurulmaz. -->
+  <ItemGroup Condition="'$(SkipServer)' != 'true'">
+    <ProjectReference Include="..\OptikSinav.UI\OptikSinav.UI.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" />
+  </ItemGroup>
+
+  <Target Name="AddServer" AfterTargets="Build" Condition="'$(SkipServer)' != 'true'">
+    <PropertyGroup>
+      <_ServerFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'server'))</_ServerFolder>
+    </PropertyGroup>
+    <MSBuild Projects="..\OptikSinav.UI\OptikSinav.UI.csproj" Targets="Publish" Properties="Configuration=$(Configuration);NoBuild=true;PublishDir=$(_ServerFolder)" />
+    <!-- Deneme paketinde bulunan ayar: boş veritabanında hazır hesaplar (bkz. DesktopHost.PrepareForDesktopApp). -->
+    <Copy SourceFiles="appsettings.Demo.json" DestinationFolder="$(_ServerFolder)" Condition="Exists('appsettings.Demo.json')" />
+  </Target>
+
+</Project>
