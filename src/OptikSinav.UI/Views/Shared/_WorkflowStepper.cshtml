@@ -1,0 +1,12 @@
+@model ExamStatus
+@* İş akışı adım göstergesi: tamamlanan, mevcut ve bekleyen adımlar. *@
+<ol class="workflow-stepper">
+    @foreach (var step in ExamWorkflow.Steps)
+    {
+        var state = step < Model ? "done" : step == Model ? "current" : "todo";
+        <li class="step @state" aria-current="@(state == "current" ? "step" : null)">
+            <span class="step-dot">@(state == "done" ? "✓" : ((int)step + 1).ToString())</span>
+            <span class="step-label">@step.GetDisplayName()</span>
+        </li>
+    }
+</ol>

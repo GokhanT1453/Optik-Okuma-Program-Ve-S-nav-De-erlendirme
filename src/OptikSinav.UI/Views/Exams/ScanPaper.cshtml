@@ -1,0 +1,124 @@
+@model ScanPaperViewModel
+@{
+    var exam = (Exam)ViewBag.Exam;
+    var recent = (List<StudentExamPaper>)ViewBag.RecentPapers;
+    ViewData["Title"] = "Öğrenci Kâğıdı Okut";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Kâğıt Okutma</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Öğrenci Kâğıdı Okut</h1>
+                <p class="text-muted mb-0">@exam.QuestionCount soru · seçenekler A-@((char)('A' + exam.OptionCount - 1)) · @exam.ScoringMethod.GetDisplayName()</p>
+                <a class="small" asp-controller="BulkScan" asp-action="Index" asp-route-id="@exam.Id">Bütün kâğıtları birden okut (fotoğraflar veya PDF)</a>
+            </div>
+            <div class="text-end">
+                <div class="fs-4 fw-bold">@ViewBag.PaperCount</div>
+                <div class="small text-muted">okunan kâğıt</div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <partial name="_ImageReadPanel" model='(exam, "paper")' />
+                <div class="scan-hint mb-3">
+                    @if (exam.SheetType == SheetType.SerbestKagit && OptikSinav.BLL.Freeform.FreeformService.MapOf(exam) is { FromCamera: true })
+                    {
+                        <span>İşaretli şıklar kayıtlı boş kâğıtla karşılaştırılarak okunur. Öğrenci numarasını görüntüye bakarak girin; öğrenci sistemde kayıtlıysa
+                        adı yazmanız gerekmez (telefon uygulaması ikisini de <strong>OCR</strong> ile okumaya çalışır).</span>
+                    }
+                    else if (exam.SheetType == SheetType.SerbestKagit)
+                    {
+                        <span>İşaretli şıklar boş kâğıtla karşılaştırılarak okunur. Kâğıt öğrenci listesiyle basıldıysa öğrenci <strong>QR koddan</strong> tanınır;
+                        değilse üstteki ad/numara satırını görüntüye bakarak girin (mobil uygulama <strong>OCR</strong> ile okur).</span>
+                    }
+                    else
+                    {
+                        <span>Numara ve cevaplar <strong>OMR</strong> ile okunur; el yazısı ad-soyad mobil uygulamada <strong>OCR</strong> ile okunur.</span>
+                    }
+                    Okunamayan alan boş kalır veya <code>?</code> olur; kâğıt yine kaydedilir ve <strong>kontrol kuyruğuna</strong> alınır.
+                </div>
+                <form asp-action="ScanPaper" method="post" id="scanForm">
+                    <input type="hidden" asp-for="ExamId" />
+                    <input type="hidden" asp-for="ImageId" />
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="StudentNumber" class="form-label"></label>
+                            <input asp-for="StudentNumber" class="form-control" inputmode="numeric" autocomplete="off" autofocus />
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="StudentName" class="form-label"></label>
+                            <input asp-for="StudentName" class="form-control" autocomplete="off" />
+                        </div>
+                        <partial name="_BookletSelect" model='(exam.BookletCount, Model.Booklet, "Kitapçık türü", false)' />
+                        <div class="col-12">
+                            <label asp-for="Answers" class="form-label"></label>
+                            <textarea asp-for="Answers" class="form-control answer-input" rows="3"
+                                      data-answer-counter="#paperCounter" data-expected="@exam.QuestionCount"></textarea>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span asp-validation-for="Answers" class="text-danger small"></span>
+                                <span class="small" id="paperCounter">0 / @exam.QuestionCount</span>
+                            </div>
+                            <partial name="_AnswerLegend" model="exam.OptionCount" />
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <a asp-action="Details" asp-route-id="@exam.Id">← Sınava dön</a>
+                        <button type="submit" class="btn btn-primary px-4">Kaydet ve Sıradaki</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        @if ((int)ViewBag.PendingCount > 0)
+        {
+            <div class="alert alert-warning d-flex justify-content-between align-items-center">
+                <span><strong>@ViewBag.PendingCount</strong> kâğıt kontrol bekliyor.</span>
+                <a class="btn btn-sm btn-warning" asp-action="Review">Kuyruğa git</a>
+            </div>
+        }
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Son Okunanlar</h2></div>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in recent)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div class="small">
+                            <div class="fw-semibold">@(p.ReadStudentNumber ?? "?") · @(p.ReadStudentName ?? "okunamadı")@(p.Booklet is { } b ? $" · {b}" : "")</div>
+                            @if (p.Result is not null)
+                            {
+                                <span class="text-muted">@p.Result.CorrectCount D / @p.Result.WrongCount Y / @p.Result.BlankCount B · <strong>@p.Result.Score.ToString("0.##")</strong></span>
+                            }
+                            else
+                            {
+                                <span class="text-danger">@p.ReviewReason</span>
+                            }
+                        </div>
+                        <partial name="_PaperStatusBadge" model="p.Status" />
+                    </li>
+                }
+                @if (recent.Count == 0)
+                {
+                    <li class="list-group-item text-muted small">Henüz kâğıt okutulmadı.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/scan-upload.js" asp-append-version="true"></script>
+    <partial name="_PaperCameraAssets" />
+}

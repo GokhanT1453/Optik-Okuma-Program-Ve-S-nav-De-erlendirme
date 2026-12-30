@@ -1,0 +1,90 @@
+@model ScanPaperViewModel
+@{
+    var exam = (Exam)ViewBag.Exam;
+    var canEdit = (bool)ViewBag.CanEdit;
+    var returnTo = Context.Request.HasFormContentType
+        ? Context.Request.Form["returnTo"].ToString()
+        : Context.Request.Query["returnTo"].ToString();
+    ViewData["Title"] = "Kâğıt Düzeltme";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Kâğıt #@Model.PaperId</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 fw-bold mb-1">@(canEdit ? "Kâğıdı Düzelt" : "Kâğıt Ayrıntısı")</h1>
+        <p class="text-muted">OCR/OMR ile okunamayan veya hatalı okunan alanları kâğıda bakarak düzeltin. Değişiklikler işlem geçmişine kaydedilir.</p>
+
+        @if (!string.IsNullOrEmpty(Model.ReviewReason))
+        {
+            <div class="alert alert-warning"><strong>Kontrol gerekçesi:</strong> @Model.ReviewReason</div>
+        }
+
+        @if (ViewBag.ImageId is string imageId)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-muted">Kâğıttaki ad-soyad (el yazısı)</span>
+                        <a class="small" target="_blank" asp-action="ScanImage" asp-route-id="@exam.Id" asp-route-imageId="@imageId">Tüm kâğıdı aç ↗</a>
+                    </div>
+                    <img class="crop-img" src="@Url.Action("ScanImage", new { id = exam.Id, imageId, kind = ScanImageKind.Name })" alt="Ad-soyad alanı" />
+                    <div class="small text-muted mt-2 mb-1">Kâğıttaki numara</div>
+                    <img class="crop-img crop-number" src="@Url.Action("ScanImage", new { id = exam.Id, imageId, kind = ScanImageKind.Number })" alt="Numara alanı" />
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <form asp-action="EditPaper" method="post">
+                    <input type="hidden" asp-for="ExamId" />
+                    <input type="hidden" asp-for="PaperId" />
+                    <input type="hidden" name="returnTo" value="@returnTo" />
+                    <fieldset disabled="@(!canEdit)">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="StudentNumber" class="form-label">Öğrenci No</label>
+                                <input asp-for="StudentNumber" class="form-control @(Model.StudentNumber is null || Model.StudentNumber.Contains('?') ? "is-invalid" : "")" inputmode="numeric" />
+                            </div>
+                            <div class="col-md-8">
+                                <label asp-for="StudentName" class="form-label">Ad Soyad</label>
+                                <input asp-for="StudentName" class="form-control @(Model.StudentName is null || Model.StudentName.Contains('?') ? "is-invalid" : "")" />
+                            </div>
+                            <partial name="_BookletSelect" model='(exam.BookletCount, Model.Booklet, "Kitapçık türü", true)' />
+                            <div class="col-12">
+                                <label asp-for="Answers" class="form-label">Cevaplar</label>
+                                <textarea asp-for="Answers" class="form-control answer-input" rows="3"
+                                          data-answer-counter="#editCounter" data-expected="@exam.QuestionCount"></textarea>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <span asp-validation-for="Answers" class="text-danger small"></span>
+                                    <span class="small" id="editCounter"></span>
+                                </div>
+                                <partial name="_AnswerLegend" model="exam.OptionCount" />
+                            </div>
+                        </div>
+                    </fieldset>
+                    <div class="mt-3">
+                        <div class="small text-muted mb-1">Okunan cevaplar</div>
+                        <partial name="_AnswerGrid" model="Model.Answers" />
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" href="@(returnTo == "review" ? Url.Action("Review") : Url.Action("Details", new { id = exam.Id }))">Geri</a>
+                        @if (canEdit)
+                        {
+                            <button type="submit" class="btn btn-primary">Kaydet ve Yeniden Puanla</button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

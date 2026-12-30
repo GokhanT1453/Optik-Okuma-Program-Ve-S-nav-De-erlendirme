@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OptikSinav.Entities\OptikSinav.Entities.csproj" />
+    <ProjectReference Include="..\OptikSinav.Helpers\OptikSinav.Helpers.csproj" />
+    <ProjectReference Include="..\OptikSinav.BLL\OptikSinav.BLL.csproj" />
+    <ProjectReference Include="..\OptikSinav.Omr\OptikSinav.Omr.csproj" />
+    <ProjectReference Include="..\OptikSinav.Client\OptikSinav.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
+  </ItemGroup>
+
+  <!-- Bu iki kitaplık ASP.NET Core çalışma zamanıyla da gelir; doğrudan istenmezse site, bilgisayarda kurulu (eski olabilen)
+       sürümü yükler. 10.0.0-10.0.15'te güvenlik açığı var (GHSA-fq9x-gv3c-8fxr, GHSA-47j5-f64q-w7xc). NuGet, çalışma zamanıyla
+       gelen paketleri normalde yok sayar; aşağıdaki RestoreEnablePackagePruning bunu kapatır. Kurulu çalışma zamanı aynı
+       veya daha yeniyse yine o kullanılır. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestoreEnablePackagePruning>false</RestoreEnablePackagePruning>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OptikSinav.Tests" />
+  </ItemGroup>
+
+  <!-- Okutulan kâğıtlar ve şablonlar kullanıcı verisidir; yayın klasörüne kopyalanmaz. -->
+  <ItemGroup>
+    <Content Remove="App_Data\**" />
+    <None Remove="App_Data\**" />
+  </ItemGroup>
+
+</Project>

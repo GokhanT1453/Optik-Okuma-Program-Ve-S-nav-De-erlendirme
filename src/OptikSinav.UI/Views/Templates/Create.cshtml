@@ -1,0 +1,64 @@
+@model TemplateCreateViewModel
+@{
+    ViewData["Title"] = "Yeni Optik Şablonu";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Optik Şablonları</a></li>
+        <li class="breadcrumb-item active">Yeni</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-1">Yeni Optik Şablonu</h1>
+        <p class="text-muted">Kullanacağınız optik formun <strong>boş (işaretlenmemiş)</strong> bir örneğinin fotoğrafını veya taramasını yükleyin.</p>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="ör. X Yayınları 50 soruluk deneme optiği" autofocus />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <input asp-for="Description" class="form-control" placeholder="İsteğe bağlı: hangi sınavlarda kullanıldığı vb." />
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="photo">Boş formun fotoğrafı / taraması</label>
+                        <partial name="_PaperCameraButton" model='PaperCamera.Unknown("photo")' />
+                        <input type="file" name="photo" id="photo" accept="image/*" capture="environment" class="form-control" required />
+                        <span class="text-danger small">@Html.ValidationMessage("photo")</span>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <a class="btn btn-light" asp-action="Index">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary">Yükle ve Alanları İşaretle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">İyi bir şablon için</h2></div>
+            <div class="card-body small">
+                <ul class="mb-0 ps-3">
+                    <li class="mb-2"><strong>Tarayıcı varsa onu kullanın</strong> (300 dpi, renkli). En iyi sonuç budur.</li>
+                    <li class="mb-2">Telefonla çekiyorsanız formu <strong>koyu bir masaya</strong> koyun; kâğıdın <strong>dört kenarı da</strong> görünsün.</li>
+                    <li class="mb-2">Telefonu kâğıda paralel tutun, gölge düşürmeyin, flaş kullanmayın.</li>
+                    <li class="mb-2">Köşelerinde siyah kareler olan formlarda sistem bu kareleri kullanır (daha hassas).</li>
+                    <li><strong>Pembe / kırmızı / mavi baskılı</strong> formlarda baskı rengi otomatik ayıklanır; kurşun kalem izi ayrıca okunur.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_PaperCameraAssets" />
+}

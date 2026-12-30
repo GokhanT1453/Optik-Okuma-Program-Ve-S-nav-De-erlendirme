@@ -1,0 +1,90 @@
+@model WordPaperViewModel
+@using System.Text.Json
+@{
+    var exam = Model.Exam;
+    var editable = Model.Editable;
+    var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    ViewData["Title"] = "Sınav Kâğıdı";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Exams" asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Sınav Kâğıdı</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Sınav Kâğıdı</h1>
+        <p class="text-muted mb-0">
+            @if (editable)
+            {
+                <span>Soruları yapıştırın, doğru şıkları denetleyin, kâğıdı basın. Cevap anahtarını ayrıca okutmanız gerekmez.</span>
+            }
+            else
+            {
+                <span>Anahtar onaylandığı için sorular buradan değiştirilemez. Kâğıdı yeniden indirebilirsiniz.</span>
+            }
+        </p>
+    </div>
+</div>
+
+<div id="wordPaper" class="wp" data-editable="@(editable ? "1" : "")" data-save="@Url.Action("Save", new { id = exam.Id })"
+     data-add="@Url.Action("AddImage", new { id = exam.Id })" data-image="@Url.Action("Image", new { id = exam.Id })" data-start="@Url.Action("Start", new { id = exam.Id })">
+    @Html.AntiForgeryToken()
+    <script type="application/json" id="wpState">@Html.Raw(JsonSerializer.Serialize(Model.State, web))</script>
+    <script type="application/json" id="wpBlocks">@Html.Raw(JsonSerializer.Serialize(Model.Blocks, web))</script>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h2 class="wp-title" id="wpBoxTitle">1. @(editable ? "Word'den kopyaladığınız soruları buraya yapıştırın" : "Yapıştırılan sorular")</h2>
+            <div id="wpBox" class="wp-box is-empty" role="textbox" aria-multiline="true" aria-labelledby="wpBoxTitle" contenteditable="@(editable ? "true" : "false")" tabindex="0" spellcheck="false"
+                 data-placeholder="1. Soru metni…&#10;A) birinci şık  B) ikinci şık  C) üçüncü şık&#10;2. Soru metni…&#10;&#10;Cevap anahtarı: 1-B 2-A"></div>
+            <div id="wpStatus" class="mt-2" role="status" hidden></div>
+
+            <h2 class="wp-title mt-3" id="wpKeysTitle" hidden>2. Doğru şıkları kontrol edin</h2>
+            <div id="wpKeys" class="wp-keys"></div>
+            <p id="wpMessage" class="wp-message" aria-live="polite" aria-atomic="true"></p>
+            <ul id="wpNotes" class="wp-notes"></ul>
+
+            <div id="wpPaper" hidden>
+                <div class="wp-head">
+                    <h2 class="wp-title mb-0 me-auto">3. Basılacak kâğıt</h2>
+                    <span class="wp-toggle" role="group" aria-label="Kâğıdın görünümü">
+                        <button type="button" id="wpEmpty" aria-pressed="true">Boş kâğıt</button>
+                        <button type="button" id="wpFilled" aria-pressed="false">Doldurulmuş örnek</button>
+                    </span>
+                    <span class="wp-toggle" role="group" aria-label="Sütun sayısı">
+                        <button type="button" id="wpTwo" aria-pressed="true" disabled="@(!editable)">2 sütun</button>
+                        <button type="button" id="wpOne" aria-pressed="false" disabled="@(!editable)">1 sütun</button>
+                    </span>
+                </div>
+                <div id="wpPages"></div>
+                <div class="alert alert-warning py-2 small" id="wpStale" role="status" hidden>Sorular, kâğıdı indirdikten sonra değişti. Basmadan önce kâğıdı yeniden indirin; eski baskılar yanlış okunabilir.</div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" id="wpPdf" asp-action="Pdf" asp-route-id="@exam.Id">PDF olarak indir</a>
+                    <a class="btn btn-outline-primary" id="wpWord" asp-action="Word" asp-route-id="@exam.Id">Word'e dönüştür</a>
+                </div>
+                <p class="form-text mb-0">Word dosyasında yazıları düzeltebilirsiniz. Soru veya şık eklemeyi, silmeyi ve yerini değiştirmeyi ise burada yapın; yoksa cevap anahtarı kâğıda uymaz.</p>
+            </div>
+        </div>
+    </div>
+
+    @if (editable)
+    {
+        <div class="qp-bar">
+            <span class="small text-muted" id="wpSaved" role="status"></span>
+            <button type="button" class="btn btn-primary" id="wpStart" disabled>Anahtarı Onayla ve Başla</button>
+        </div>
+    }
+    else
+    {
+        <span id="wpSaved" hidden></span>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/word-paste.js" asp-append-version="true"></script>
+    <script src="~/js/word-paper.js" asp-append-version="true"></script>
+}

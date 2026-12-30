@@ -1,0 +1,5 @@
+@model TopicLevel
+@{
+    var (css, icon) = Model switch { TopicLevel.Iyi => ("level-good", "✓"), TopicLevel.Orta => ("level-mid", "●"), _ => ("level-weak", "▼") };
+}
+<span class="level-badge @css"><span aria-hidden="true">@icon</span> @Model.GetDisplayName()</span>

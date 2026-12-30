@@ -1,0 +1,121 @@
+@model StudentReport
+@{
+    var e = Model.Report.Exam;
+    var row = Model.Row;
+    var topics = Model.Report.Topics;
+    ViewData["Title"] = $"{row.StudentName} · Karne";
+    var scored = topics.Topics.Where(t => Model.Topics?.Topics.ContainsKey(t.Id) == true)
+        .Select(t => (Topic: t, Score: Model.Topics!.Topics[t.Id])).ToList();
+    var strong = scored.Where(x => x.Score.Level == TopicLevel.Iyi).OrderByDescending(x => x.Score.Rate).Select(x => x.Topic.Name).ToList();
+    var weak = scored.Where(x => x.Score.Level == TopicLevel.Calismali).OrderBy(x => x.Score.Rate).Select(x => x.Topic.Name).ToList();
+    var topicNo = topics.Topics.SelectMany((t, i) => t.Questions.Select(q => (q, i + 1))).ToDictionary(x => x.q, x => x.Item2);
+    var order = BookletOrder.Of(e);
+    var booklet = Model.Report.HasBooklets ? row.Booklet : null;
+    var orderMissing = topics.HasTopics && booklet is { } own && !order.IsKnown(own);
+    // Konular A kitapçığının numaralarına bağlıdır; öğrencinin sorusu önce oradaki numaraya çevrilir.
+    int? TopicNo(int number) => order.ToFirst(row.Booklet, number) is { } first && topicNo.TryGetValue(first, out var no) ? no : null;
+}
+
+<nav aria-label="breadcrumb" class="no-print">
+    <ol class="breadcrumb">
+        @if (User.IsInRole(AppRoles.Ogrenci))
+        {
+            <li class="breadcrumb-item"><a asp-controller="MyResults" asp-action="Index">Sonuçlarım</a></li>
+            <li class="breadcrumb-item active">@e.Course.Name</li>
+        }
+        else
+        {
+            <li class="breadcrumb-item"><a asp-controller="Reports" asp-action="Exam" asp-route-id="@e.Id">Rapor · @e.Course.Code</a></li>
+            <li class="breadcrumb-item active">@row.StudentName</li>
+        }
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@row.StudentName</h1>
+        <p class="text-muted mb-0">@row.StudentNumber · @(row.Section is null ? "" : $"{row.Section} şubesi · ")@e.Title · @e.ExamDate.ToString("dd.MM.yyyy")@(booklet is null ? "" : $" · {booklet} kitapçığı")</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Yazdır / PDF</button>
+</div>
+
+@if (!Model.Report.IsFinal)
+{
+    <div class="alert alert-warning"><strong>Ön izleme:</strong> Bu sınavın sonuçları henüz kesinleşmedi; değerler değişebilir.</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Puan</span><span class="stat-value">@row.Score.ToString("0.##")</span><span class="small text-muted">Sınıf ortalaması @Model.Report.Average.ToString("0.##")</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Sıra</span><span class="stat-value">@row.Rank</span><span class="small text-muted">@Model.Report.Students.Count öğrenci içinde</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Net</span><span class="stat-value">@row.Net.ToString("0.##")</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Doğru / Yanlış / Boş</span><span class="stat-value">@row.Correct / @row.Wrong / @row.Blank</span></div></div>
+</div>
+
+@if (scored.Count == 0)
+{
+    <div class="card shadow-sm mb-4"><div class="card-body text-muted">@(orderMissing ? $"{booklet} kitapçığının soru sırası girilmediği için bu öğrencinin konu analizi yok." : "Bu sınavın soruları konulara gruplanmadığı için konu analizi yok.")</div></div>
+}
+else
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Konu Analizi</h2></div>
+        <div class="card-body pb-2">
+            <p class="mb-1"><partial name="_TopicLevel" model="TopicLevel.Iyi" /> @(strong.Count == 0 ? "Bu düzeyde konu yok." : string.Join(", ", strong))</p>
+            <p class="mb-0"><partial name="_TopicLevel" model="TopicLevel.Calismali" /> @(weak.Count == 0 ? "Bu düzeyde konu yok." : string.Join(", ", weak))</p>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th></th><th>Konu</th><th>Sorular</th><th style="min-width:200px">Başarı</th><th>Düzey</th><th class="text-center">D</th><th class="text-center">Y</th><th class="text-center">B</th><th class="text-end">Sınıf</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var (t, s) in scored)
+                    {
+                        <tr>
+                            <td class="text-muted small">K@(topicNo[t.Questions[0]])</td>
+                            <td class="fw-semibold">@t.Name</td>
+                            <td class="small text-muted">@TopicService.FormatQuestions(Model.OwnNumbers(t))@(t.FewQuestions ? " *" : "")</td>
+                            <td><partial name="_RateMeter" model="(s.Rate, (double?)t.Class.Rate)" /></td>
+                            <td><partial name="_TopicLevel" model="s.Level" /></td>
+                            <td class="text-center">@s.Correct</td>
+                            <td class="text-center">@s.Wrong</td>
+                            <td class="text-center">@s.Blank</td>
+                            <td class="text-end">%@t.Class.Rate.ToString("0.#")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="p-3 small text-muted border-top">
+            Çubuktaki dikey çizgi sınıfın başarısını gösterir. İyi: %70 ve üstü. Orta: %40-69. Çalışmalı: %40'ın altı.
+            @if (scored.Any(x => x.Topic.FewQuestions)) { <span>* Üçten az sorulu konuda sonuç kesin yorumlanmamalı.</span> }
+        </div>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Cevaplar</h2></div>
+    <div class="card-body">
+        <div class="compare-grid">
+            @foreach (var a in Model.Answers)
+            {
+                var (css, mark) = a.Evaluation switch
+                {
+                    AnswerEvaluation.Dogru => ("is-right", "✓"),
+                    AnswerEvaluation.Bos => ("is-blank", "–"),
+                    AnswerEvaluation.Iptal => ("is-cancelled", "iptal"),
+                    _ => ("is-wrong", "✗")
+                };
+                var cancelled = a.Evaluation == AnswerEvaluation.Iptal;
+                <div class="compare-cell @css" title="@a.QuestionNumber. soru: @(cancelled ? "iptal edildi" : $"{a.Evaluation.GetDisplayName()}, doğru cevap {a.CorrectOption}")">
+                    <small>@a.QuestionNumber@(TopicNo(a.QuestionNumber) is { } no ? $" · K{no}" : "")</small>
+                    <span>@(a.GivenOption?.ToString() ?? (a.Evaluation == AnswerEvaluation.CokluIsaret ? "*" : "–"))</span>
+                    <small>@mark @(cancelled || a.Evaluation == AnswerEvaluation.Dogru ? "" : a.CorrectOption.ToString())</small>
+                </div>
+            }
+        </div>
+        <div class="small text-muted mt-3">Üstte soru ve konu, ortada öğrencinin cevabı, altta sonuç: ✓ doğru, ✗ yanlış, – boş. Yanlış ve boşlarda doğru cevap yazılıdır.
+            @if (Model.Answers.Any(a => a.Evaluation == AnswerEvaluation.Iptal)) { <span>İptal edilen sorular: @e.CancelRule.GetDisplayName().</span> }
+        </div>
+    </div>
+</div>

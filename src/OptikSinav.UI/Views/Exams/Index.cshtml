@@ -1,0 +1,66 @@
+@model List<Exam>
+@{
+    ViewData["Title"] = "Sınavlar";
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+    var status = ViewBag.Status as ExamStatus?;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Sınavlar</h1>
+        <p class="text-muted mb-0">Taslak → Anahtar → Okuma → Kontrol → Kesinleşti</p>
+    </div>
+    @if (canManage)
+    {
+        <a class="btn btn-primary" asp-action="Create">+ Yeni Sınav</a>
+    }
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-sm-4 col-lg-3">
+        <select name="courseId" class="form-select" asp-items="ViewBag.Courses">
+            <option value="">Tüm dersler</option>
+        </select>
+    </div>
+    <div class="col-sm-4 col-lg-3">
+        <select name="status" class="form-select">
+            <option value="">Tüm durumlar</option>
+            @foreach (var s in ExamWorkflow.Steps)
+            {
+                <option value="@s" selected="@(status == s)">@s.GetDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Filtrele</button></div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">Kriterlere uygun sınav yok.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Ders</th><th>Sınav</th><th>Tür</th><th>Tarih</th><th class="text-center">Soru</th><th>Durum</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@e.Course.Code</td>
+                            <td>@e.Title</td>
+                            <td>@e.ExamType.GetDisplayName()</td>
+                            <td>@e.ExamDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-center">@(e.QuestionCount?.ToString() ?? "—")</td>
+                            <td><partial name="_ExamStatusBadge" model="e.Status" /></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@e.Id">Aç</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

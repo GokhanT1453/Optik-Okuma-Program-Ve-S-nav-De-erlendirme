@@ -1,0 +1,31 @@
+@{
+    // Giriş yapmadan açılan şifre sayfalarının çerçevesi: giriş sayfasının görünümü, baloncuklar olmadan.
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] - Sınav Sonuç ve Analiz Portalı</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/login-bubbles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="stage only-card">
+        <div class="brand"><partial name="_LogoMark" /> Sınav Sonuç ve Analiz Portalı</div>
+        <main class="side">
+            <div class="card-glass">
+                <h1>@ViewData["Title"]</h1>
+                @RenderBody()
+            </div>
+            <footer>&copy; @DateTime.Now.Year Sınav Sonuç ve Analiz Portalı</footer>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/login.js" asp-append-version="true"></script>
+</body>
+</html>

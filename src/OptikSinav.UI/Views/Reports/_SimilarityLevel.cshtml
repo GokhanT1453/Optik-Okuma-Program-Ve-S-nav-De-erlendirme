@@ -1,0 +1,10 @@
+@model SimilarityLevel
+@{
+    var (css, icon, text) = Model switch
+    {
+        SimilarityLevel.Yuksek => ("level-weak", "▲", "Yüksek benzerlik"),
+        SimilarityLevel.Incelenmeli => ("level-mid", "●", "İncelenmeli"),
+        _ => ("level-none", "–", "Olağan")
+    };
+}
+<span class="level-badge @css"><span aria-hidden="true">@icon</span> @text</span>

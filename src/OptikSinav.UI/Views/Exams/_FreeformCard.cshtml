@@ -1,0 +1,157 @@
+@model ExamOverview
+@* Öğretmenin kendi soru kâğıdı. Asıl yol boş kâğıdı kamerayla kaydetmek (QuestionPaper); ikinci yol PDF: soru haritası, okumaya hazır PDF, boş kâğıt referansı. *@
+@{
+    var e = Model.Exam;
+    var map = Model.FreeformMap;
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+    var canEditDefinition = ExamWorkflow.CanPerform(e.Status, ExamAction.TanimiDuzenle);
+}
+
+@if (map is null or { FromCamera: true })
+{
+    <div class="card shadow-sm mb-4 freeform-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 fw-bold mb-0">Soru Kâğıdı</h2>
+            @if (map is not null)
+            {
+                <span class="badge text-bg-success">@map.QuestionCount soru · @map.PageCount sayfa</span>
+            }
+        </div>
+        <div class="card-body">
+            @if (map is not null)
+            {
+                <p class="mb-3">Kâğıt kamerayla kaydedildi. Öğrenci kâğıtları baskısından tanınır; karekod veya özel çıktı gerekmez.</p>
+                @if (canManage)
+                {
+                    <a class="btn btn-outline-primary" asp-controller="QuestionPaper" asp-action="Index" asp-route-id="@e.Id">@(canEditDefinition ? "Soruları ve Cevapları Düzenle" : "Soru Kâğıdını Gör")</a>
+                }
+            }
+            else
+            {
+                <p class="mb-0">Henüz kaydedilmedi. Boş kâğıdın her sayfasını bir kez çekmeniz yeterli; Word veya PDF gerekmez.</p>
+            }
+            @if (canManage && canEditDefinition && !Model.KeyExists)
+            {
+                <details class="mt-3">
+                    <summary class="small">Bunun yerine sınavın PDF'ini yükle</summary>
+                    <div class="small text-muted my-2">Her öğrencinin adıyla basılmış, karekodlu kâğıt isterseniz bu yolu seçin; okutmada ad ve numara yazmanız gerekmez.
+                        Sorular satır başında <code>1.</code> veya <code>1)</code>, şıklar <code>A)</code> <code>B)</code> biçiminde, kenar boşlukları en az 2,5 cm olmalı.
+                        @(map is null ? "" : "Yüklediğiniz PDF, kamerayla kaydedilen kâğıdın yerine geçer.")</div>
+                    <form asp-action="UploadPdf" asp-route-id="@e.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2" style="max-width:640px">
+                        <input type="file" name="pdf" accept="application/pdf,.pdf" class="form-control form-control-sm" aria-label="Sınavın PDF dosyası" required />
+                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">PDF Yükle</button>
+                    </form>
+                </details>
+            }
+        </div>
+    </div>
+    return;
+}
+
+<div class="card shadow-sm mb-4 freeform-card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">📄 Serbest Sınav Kâğıdı</h2>
+        @if (map is { IsValid: true })
+        {
+            <span class="badge text-bg-success">@map.QuestionCount soru · @map.PageCount sayfa</span>
+        }
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <!-- 1. PDF ve soru haritası -->
+            <div class="col-lg-6">
+                <div class="step-title"><span class="step-no">1</span> Sınav PDF'i ve soru haritası</div>
+                @foreach (var err in map.Errors)
+                {
+                    <div class="alert alert-danger py-1 px-2 small mb-1">@err</div>
+                }
+                @foreach (var warn in map.Warnings)
+                {
+                    <div class="alert alert-warning py-1 px-2 small mb-1">@warn</div>
+                }
+                @if (map.Questions.Count > 0)
+                {
+                    <div class="question-map mb-2">
+                        @foreach (var q in map.Questions)
+                        {
+                            var ok = q.Options.Count >= 2;
+                            <span class="qchip @(ok ? "" : "qchip-bad")" title="Sayfa @string.Join(",", q.Options.Select(o => o.Page).Distinct())">
+                                <strong>@q.Number</strong> @(ok ? $"{q.Options[0].Letter}–{q.Options[^1].Letter}" : "şık yok")
+                            </span>
+                        }
+                    </div>
+                }
+
+                @if (canManage && canEditDefinition && !Model.KeyExists)
+                {
+                    <form asp-action="UploadPdf" asp-route-id="@e.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+                        <input type="file" name="pdf" accept="application/pdf,.pdf" class="form-control form-control-sm" required />
+                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Yeniden Yükle</button>
+                    </form>
+                    <a class="small d-inline-block mt-2" asp-controller="QuestionPaper" asp-action="Index" asp-route-id="@e.Id">PDF yerine soru kâğıdını kamerayla kaydet</a>
+                }
+            </div>
+
+            <!-- 2. Okumaya hazır PDF -->
+            <div class="col-lg-6">
+                <div class="step-title"><span class="step-no">2</span> Okumaya hazır PDF'i yazdırın</div>
+                @if (map is { IsValid: true } && canManage)
+                {
+                    <form asp-action="StampedPdf" asp-route-id="@e.Id" method="post">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-5">
+                                <label class="form-label small mb-1" for="copies">İsimsiz kopya sayısı</label>
+                                <input type="number" min="1" max="500" value="30" name="copies" id="copies" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-7">
+                                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Okumaya Hazır PDF İndir</button>
+                            </div>
+                            <div class="col-12">
+                                <details>
+                                    <summary class="small">Öğrenciye özel kâğıt (isteğe bağlı)</summary>
+                                    <textarea name="roster" rows="4" class="form-control form-control-sm mt-1"
+                                              placeholder="Her satıra: numara;ad soyad (Excel'den yapıştırılabilir)&#10;2026001;Ayşe Yılmaz&#10;2026002;Mehmet Kaya"></textarea>
+                                    <div class="form-text">Liste verilirse her öğrencinin kâğıdına adı basılır ve QR kod öğrenciyi tanır; ad-soyad okunmasına gerek kalmaz.</div>
+                                </details>
+                            </div>
+                        </div>
+                    </form>
+                    <p class="small text-muted mt-2 mb-0">PDF'in başında <strong>2 öğretmen kopyası</strong> vardır: biri boş kâğıt referansı, biri cevap anahtarı için.
+                        Kenar boşluklarına köşe işaretleri, sol kenara <strong>QR kod</strong> (sınav · kopya · sayfa), üste ad/numara satırı basılır.</p>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">Geçerli bir soru haritası oluşunca kullanılabilir.</p>
+                }
+            </div>
+
+            <!-- 3. Boş kâğıt referansı -->
+            <div class="col-12">
+                <div class="step-title"><span class="step-no">3</span> Boş öğretmen kopyasını okutun <span class="text-muted fw-normal small">(ilk okutulan kâğıt — okuma bu kâğıda göre yapılır)</span></div>
+                @if (map is { IsValid: true })
+                {
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                        @for (var p = 1; p <= map.PageCount; p++)
+                        {
+                            var done = map.BaselinePages.Contains(p);
+                            <span class="badge @(done ? "text-bg-success" : "text-bg-light border")">Sayfa @p @(done ? "✓" : "bekliyor")</span>
+                        }
+                    </div>
+                    @if (canEditDefinition)
+                    {
+                        <div style="max-width:640px"><partial name="_PaperCameraButton" model='PaperCamera.For(e, "blankFiles", map.PageCount)' /></div>
+                        <form asp-action="ScanBlank" asp-route-id="@e.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2" style="max-width:640px">
+                            <input type="file" name="images" id="blankFiles" accept="image/*" capture="environment" multiple class="form-control form-control-sm" required />
+                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">Boş Kâğıdı Okut</button>
+                        </form>
+                        <div class="form-text">Hiç işaretlenmemiş öğretmen kopyasının tüm sayfalarını seçin (birden çok dosya seçilebilir).</div>
+                    }
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">PDF yüklendikten sonra.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

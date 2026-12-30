@@ -1,0 +1,125 @@
+@model UserFormViewModel
+@{
+    var isEdit = Model.Id is not null;
+    ViewData["Title"] = isEdit ? "Kullanıcıyı Düzenle" : "Yeni Kullanıcı";
+    var courses = (List<CourseListItem>)ViewBag.Courses;
+    var isOwn = isEdit && Model.Id == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-3">@ViewData["Title"]</h1>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" autocomplete="off" id="userForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="UserName" class="form-label"></label>
+                            <input asp-for="UserName" class="form-control" />
+                            <span asp-validation-for="UserName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Role" class="form-label"></label>
+                            <select asp-for="Role" class="form-select">
+                                @if (string.IsNullOrEmpty(Model.Role)) { <option value="">Rol seçin…</option> }
+                                @foreach (var r in AppRoles.Assignable)
+                                {
+                                    <option value="@r" data-note="@AppRoles.Description(r)" data-courses="@(AppRoles.OnCourses.Contains(r) ? "1" : "")">@AppRoles.DisplayName(r)</option>
+                                }
+                                @if (Model.OldRole is { } old) { <option value="@old" data-note="@AppRoles.Description(old)" data-courses="@(AppRoles.OnCourses.Contains(old) ? "1" : "")">@AppRoles.DisplayName(old) (eski rol)</option> }
+                            </select>
+                            <div class="form-text" id="roleNote" aria-live="polite">@AppRoles.Description(Model.Role)</div>
+                            <span asp-validation-for="Role" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6" id="studentNumberBox">
+                            <label asp-for="StudentNumber" class="form-label"></label>
+                            <input asp-for="StudentNumber" class="form-control" inputmode="numeric" />
+                            <div class="form-text">Yalnızca Öğrenci rolünde: bu numaranın kesinleşmiş sonuçlarını görür. Bütün sınıfa hesap açmak için dersin öğrenci listesini kullanın.</div>
+                            <span asp-validation-for="StudentNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">E-posta<span id="emailOptional"> (öğrencide isteğe bağlı)</span></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BirthYear" class="form-label"></label>
+                            <input asp-for="BirthYear" class="form-control" placeholder="Örn. 1990" />
+                            <div class="form-text">Yalnızca şifresinde doğum yılının geçmesini engellemek için kullanılır.</div>
+                            <span asp-validation-for="BirthYear" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch mt-3">
+                                <input asp-for="IsActive" class="form-check-input" role="switch" />
+                                <label asp-for="IsActive" class="form-check-label"></label>
+                                <div class="form-text">Pasif kullanıcı giriş yapamaz; açık oturumları da sonlandırılır.</div>
+                            </div>
+                        </div>
+                        <fieldset class="col-12" id="courseBox">
+                            <legend class="form-label fs-6 mb-1">Dersleri <span class="small text-muted" id="courseCount"></span></legend>
+                            @if (courses.Count == 0)
+                            {
+                                <div class="form-text">Henüz ders yok. Önce <a asp-controller="Courses" asp-action="Create">ders ekleyin</a>; sonra bu sayfadan veya ders sayfasından atayın.</div>
+                            }
+                            else
+                            {
+                                <div class="course-picks">
+                                    @foreach (var c in courses)
+                                    {
+                                        <label class="course-pick">
+                                            <input type="checkbox" class="form-check-input" name="CourseIds" value="@c.Id" checked="@Model.CourseIds.Contains(c.Id)" />
+                                            <span>
+                                                <span class="fw-semibold">@c.Code</span> @c.Name
+                                                <small>@c.Term@(c.DepartmentText is null ? "" : " · " + c.DepartmentText)</small>
+                                                <small>@(c.Teachers.Count > 0 ? "Öğretim elemanı: " + string.Join(", ", c.Teachers) : "Öğretim elemanı atanmamış")</small>
+                                            </span>
+                                        </label>
+                                    }
+                                </div>
+                                <div class="form-text">Kullanıcı yalnızca işaretlediğiniz derslerde çalışır. Öğretim elemanı orada yalnızca kendi sınavlarını, kontrol görevlisi dersin bütün sınavlarını görür.</div>
+                            }
+                        </fieldset>
+                    </div>
+                    @if (!isEdit)
+                    {
+                        <p class="small text-muted mt-3 mb-0">Şifreyi siz yazmazsınız: Kaydet'e basınca geçici bir şifre üretilir ve bir kez gösterilir. Kullanıcı ilk girişinde kendi şifresini belirler.</p>
+                    }
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" asp-action="Index" asp-route-students="@(Model.Role == AppRoles.Ogrenci ? "true" : null)">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @if (isEdit)
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-body p-4">
+                    <h2 class="h5 fw-bold mb-1">Şifre</h2>
+                    @if (isOwn)
+                    {
+                        <p class="mb-0">Kendi şifrenizi <a href="@Url.Action("Index", "Account")#sifre">Hesabım</a> sayfasından değiştirin.</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Şifresini unuttuysa geçici bir şifre verin. Eski şifresi geçersiz olur, açık oturumları kapanır; ilk girişinde kendi şifresini belirler.</p>
+                        <form asp-action="RenewPassword" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Kullanıcının şu anki şifresi geçersiz olacak. Yeni geçici şifre verilsin mi?')">
+                            <button type="submit" class="btn btn-outline-primary">Yeni Geçici Şifre Ver</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/user-form.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,147 @@
+@model QuestionPaperViewModel
+@using System.Text.Json
+@{
+    var exam = Model.Exam;
+    var editable = Model.Editable;
+    ViewData["Title"] = "Soru Kâğıdı";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Exams" asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Soru Kâğıdı</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Soru Kâğıdı</h1>
+        <p class="text-muted mb-0">
+            @if (editable)
+            {
+                <span>Boş soru kâğıdınızı çekin, bulunan soruları denetleyin ve doğru şıklara dokunun. Öğrenci kâğıtları buna göre okunur.</span>
+            }
+            else
+            {
+                <span>Kayıtlı soru kâğıdı ve cevap anahtarı. Anahtar onaylandığı için sorular buradan değiştirilemez.</span>
+            }
+        </p>
+    </div>
+</div>
+
+<div id="paper" class="qp" data-view="pages" data-editable="@(editable ? "1" : "")" data-options="@exam.OptionCount"
+     data-add="@Url.Action("AddPage", new { id = exam.Id })" data-remove="@Url.Action("RemovePage", new { id = exam.Id })"
+     data-up="@Url.Action("MovePageUp", new { id = exam.Id })" data-rotate="@Url.Action("RotatePage", new { id = exam.Id })" data-find="@Url.Action("FindAgain", new { id = exam.Id })"
+     data-snap="@Url.Action("Snap", new { id = exam.Id })" data-save="@Url.Action("Save", new { id = exam.Id })" data-start="@Url.Action("Start", new { id = exam.Id })">
+    @Html.AntiForgeryToken()
+    <script type="application/json" id="paperState">@Html.Raw(JsonSerializer.Serialize(Model.State, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+
+    @if (editable)
+    {
+        @if (Model.ReplacesPdf)
+        {
+            <div class="alert alert-warning" id="paperPdf">Bu sınavda yüklenmiş bir PDF var. Buradan sayfa eklerseniz PDF'ten çıkarılan sorular silinir, yerine kamerayla kaydedilen kâğıt kullanılır.</div>
+        }
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div id="paperIntro">
+                    <h2 class="h6 fw-bold mb-2">Boş kâğıdın her sayfasını bir kez çekin</h2>
+                    <ul class="small mb-3 ps-3">
+                        <li>Kâğıdın üzerinde kalem işareti olmasın. Öğrencilere dağıttığınız kâğıtla aynı baskı olsun; fotokopisi de olur.</li>
+                        <li>Kâğıdı mümkünse koyu bir zemine, düz ve gölgesiz koyun; dört kenarı da görünsün.</li>
+                        <li>Şıklar <code>A)</code>, <code>a)</code> veya <code>A.</code> biçiminde yazılmış olmalı.</li>
+                        <li>Soru numaraları kâğıttan okunur: <code>7.</code>, <code>7)</code> veya <code>Soru 7</code>. Sorular bu numaralara göre sıralanır.</li>
+                    </ul>
+                </div>
+                <div class="upload-panel">
+                    <label class="form-label fw-semibold" for="paperFiles" id="paperFilesLabel">Sayfaların fotoğrafı</label>
+                    <partial name="_PaperCameraButton" model='PaperCamera.Unknown("paperFiles") with { Pages = 0 }' />
+                    <input type="file" class="form-control" id="paperFiles" accept="image/*" multiple />
+                    <div class="form-text">Sayfaları sırayla ekleyin. Sırayı sonra da değiştirebilirsiniz.</div>
+                </div>
+                <div id="paperStatus" class="mt-3" role="status" hidden></div>
+            </div>
+        </div>
+    }
+
+    <div id="paperWork" hidden>
+        <div class="btn-group w-100 mb-3 d-lg-none" role="group" aria-label="Görünüm">
+            <button type="button" class="btn btn-outline-primary active" data-view="pages" aria-pressed="true">Sayfalar</button>
+            <button type="button" class="btn btn-outline-primary" data-view="answers" aria-pressed="false">Cevaplar</button>
+        </div>
+
+        @if (editable)
+        {
+            <div class="alert alert-warning py-2 small" id="paperNumbers" role="status" hidden></div>
+        }
+        <div class="row g-3">
+            <div class="col-lg-7 qp-pages-col">
+                <div class="qp-tools">
+                    <div id="paperHint" class="small"></div>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Yakınlaştırma">
+                        <button type="button" class="btn btn-outline-secondary" data-zoom="-1" aria-label="Uzaklaştır">−</button>
+                        <button type="button" class="btn btn-outline-secondary" data-zoom="0">Sığdır</button>
+                        <button type="button" class="btn btn-outline-secondary" data-zoom="1" aria-label="Yakınlaştır">+</button>
+                    </div>
+                    @if (editable)
+                    {
+                        <div class="qp-mode" id="paperMode" hidden>
+                            <strong id="paperModeText" role="status"></strong>
+                            <span class="qp-mode-buttons">
+                                <button type="button" class="btn btn-sm btn-light" id="modeUndo">Geri al</button>
+                                <button type="button" class="btn btn-sm btn-light" id="modeDone">Bitir</button>
+                                <button type="button" class="btn btn-sm btn-outline-light" id="modeCancel">Vazgeç</button>
+                            </span>
+                        </div>
+                    }
+                </div>
+                <div id="paperPages"></div>
+            </div>
+
+            <div class="col-lg-5 qp-list-col">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2">
+                        <h2 class="h6 fw-bold mb-0">Sorular ve doğru cevaplar</h2>
+                        @if (editable)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="addQuestion">Soru ekle</button>
+                        }
+                    </div>
+                    <ol class="qp-list" id="paperQuestions"></ol>
+                </div>
+                @if (editable)
+                {
+                    <div class="card shadow-sm mt-3">
+                        <div class="card-body">
+                            <h2 class="h6 fw-bold mb-1">Ad ve numaranın yeri <span class="text-muted fw-normal small">(isteğe bağlı)</span></h2>
+                            <p class="small text-muted mb-2">Kâğıtta ad soyad ve numara yazılan yeri gösterirseniz okutmada el yazısı büyütülmüş görünür; telefon uygulaması da oradan okumaya çalışır.</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-area="nameArea">Ad soyad yerini çiz</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-area="numberArea">Numara yerini çiz</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (editable)
+        {
+            <div class="qp-bar">
+                <div>
+                    <strong id="paperProgress"></strong>
+                    <span class="small text-muted d-block" id="paperSaved" role="status"></span>
+                </div>
+                <button type="button" class="btn btn-primary" id="paperStart">Anahtarı Onayla ve Başla</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/question-paper.js" asp-append-version="true"></script>
+    @if (editable)
+    {
+        <partial name="_PaperCameraAssets" />
+    }
+}

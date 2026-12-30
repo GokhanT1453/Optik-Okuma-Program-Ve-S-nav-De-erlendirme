@@ -1,0 +1,43 @@
+@model List<StudentExamPaper>
+@{
+    ViewData["Title"] = "Kontrol Kuyruğu";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Kontrol Kuyruğu</h1>
+        <p class="text-muted mb-0">El yazısı okunamayan (OCR), belirsiz işaretli (OMR), kitapçık türü seçilmemiş veya mükerrer kâğıtlar. Bu kâğıtlar düzeltilmeden sonuçlar kesinleştirilemez.</p>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">✓ Kontrol bekleyen kâğıt yok.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Sınav</th><th>Okunan No</th><th>Okunan Ad</th><th>Gerekçe</th><th>Okutma</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><span class="fw-semibold">@p.Exam.Course.Code</span> · @p.Exam.Title</td>
+                            <td>@(p.ReadStudentNumber ?? "—")</td>
+                            <td>@(p.ReadStudentName ?? "—")</td>
+                            <td class="small text-danger">@p.ReviewReason</td>
+                            <td class="small text-muted">@p.ScannedAt.ToLocalTime().ToString("dd.MM HH:mm")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-warning" asp-action="EditPaper" asp-route-id="@p.ExamId" asp-route-paperId="@p.Id" asp-route-returnTo="review">Düzelt</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

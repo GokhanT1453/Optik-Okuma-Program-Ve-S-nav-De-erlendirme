@@ -1,0 +1,89 @@
+@model ExamReport
+@{
+    var report = Model.Topics;
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+}
+
+@if (!report.HasTopics)
+{
+    <div class="p-4 text-center text-muted">
+        <p class="mb-2">Bu sınavın soruları henüz konulara gruplanmadı.</p>
+        @if (canManage)
+        {
+            <a class="btn btn-primary no-print" asp-controller="Topics" asp-action="Exam" asp-route-id="@Model.Exam.Id">Soruları Konulara Grupla</a>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr><th></th><th>Konu</th><th>Sorular</th><th style="min-width:200px">Sınıf başarısı</th><th>Düzey</th><th class="text-center">İyi öğrenci</th><th class="text-center">Çalışmalı öğrenci</th></tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < report.Topics.Count; i++)
+                {
+                    var t = report.Topics[i];
+                    <tr>
+                        <td class="text-muted small">K@(i + 1)</td>
+                        <td class="fw-semibold">@t.Name</td>
+                        <td class="small text-muted">@TopicService.FormatQuestions(t.Questions)@(t.FewQuestions ? " *" : "")</td>
+                        <td><partial name="_RateMeter" model="(t.Class.Rate, (double?)null)" /></td>
+                        <td>@if (t.Class.Questions > 0) { <partial name="_TopicLevel" model="t.Class.Level" /> }</td>
+                        <td class="text-center">@t.GoodStudents</td>
+                        <td class="text-center">@t.WeakStudents</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (report.Students.Count > 0)
+    {
+        <h2 class="h6 fw-bold px-3 pt-4 mb-2">Öğrencilerin konu başarısı (%)</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 topic-matrix">
+                <thead>
+                    <tr>
+                        <th>Öğrenci</th>
+                        @for (var i = 0; i < report.Topics.Count; i++)
+                        {
+                            <th class="text-center" title="@report.Topics[i].Name">K@(i + 1)<span class="matrix-topic">@report.Topics[i].Name</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in report.Students)
+                    {
+                        <tr>
+                            <td class="text-nowrap"><a asp-action="Student" asp-route-id="@Model.Exam.Id" asp-route-paperId="@s.PaperId">@s.StudentName</a> <span class="small text-muted">@s.StudentNumber</span></td>
+                            @foreach (var t in report.Topics)
+                            {
+                                if (s.Topics.TryGetValue(t.Id, out var score))
+                                {
+                                    <td class="heat heat-@Math.Min(4, (int)(score.Rate / 20))" title="@s.StudentName, @t.Name: @score.Questions soruda @score.Correct doğru, @score.Wrong yanlış, @score.Blank boş">@score.Rate.ToString("0")@(score.Level == TopicLevel.Calismali ? " ▼" : "")</td>
+                                }
+                                else
+                                {
+                                    <td></td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="p-3 small text-muted border-top">
+        Başarı, konudaki soruların doğru yapılan yüzdesidir (boşlar dahil). İyi: %70 ve üstü. Orta: %40-69. Çalışmalı (▼): %40'ın altı.
+        @if (report.Topics.Any(t => t.FewQuestions)) { <span>* Üçten az sorulu konuda sonuç kesin yorumlanmamalı.</span> }
+        @if (Model.HasBooklets) { <span>Soru numaraları A kitapçığına göredir.</span> }
+        @if (report.UnmappedPapers > 0)
+        {
+            <span>@report.UnmappedPapers kâğıt bu analize girmedi, çünkü kitapçığının soru sırası girilmedi.</span>
+            @if (canManage) { <a class="no-print" asp-controller="Exams" asp-action="BookletOrder" asp-route-id="@Model.Exam.Id">Soru sırasını gir</a> }
+        }
+        @if (report.UngroupedQuestions > 0) { <span>@report.UngroupedQuestions soru hiçbir konuya bağlı değil; bu analize girmedi.</span> }
+        @if (canManage) { <a class="no-print" asp-controller="Topics" asp-action="Exam" asp-route-id="@Model.Exam.Id">Grupları düzenle</a> }
+    </div>
+}

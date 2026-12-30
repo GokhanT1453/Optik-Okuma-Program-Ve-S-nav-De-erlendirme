@@ -1,0 +1,46 @@
+@model string
+@* Menü simgeleri: satır içi SVG, rengini bulunduğu yazıdan alır. *@
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    @switch (Model)
+    {
+        case "home":
+            <path d="M4 11.2 12 4l8 7.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />
+            break;
+        case "book":
+            <path d="M6.5 3.5H19v13H6.5A2.5 2.5 0 0 0 4 19V6a2.5 2.5 0 0 1 2.5-2.5zM4 19a1.5 1.5 0 0 0 1.5 1.5H19v-4" />
+            break;
+        case "exam":
+            <path d="M7 3.5h7l5 5V19.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM14 3.5v5h5M9.5 13h6M9.5 16.5h4" />
+            break;
+        case "eye":
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+            <circle cx="12" cy="12" r="3" />
+            break;
+        case "template":
+            <rect x="4.5" y="3.5" width="15" height="17" rx="2" />
+            <circle cx="9" cy="8.5" r="1.4" /><circle cx="15" cy="8.5" r="1.4" fill="currentColor" />
+            <circle cx="9" cy="14.5" r="1.4" fill="currentColor" /><circle cx="15" cy="14.5" r="1.4" />
+            break;
+        case "chart":
+            <path d="M4 20h16M7.5 20v-6.5M12 20V5M16.5 20V10" />
+            break;
+        case "users":
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20c0-3.5 2.9-5.8 6.5-5.8s6.5 2.3 6.5 5.8M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4" />
+            break;
+        case "clock":
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+            break;
+        case "key":
+            <circle cx="8" cy="15.5" r="4" />
+            <path d="M11 12.6 19.5 4M15.4 8.2l2.8 2.8M18 5.6l2 2" />
+            break;
+        case "logout":
+            <path d="M13.5 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7.5M10 12h10M16.5 8.5 20 12l-3.5 3.5" />
+            break;
+        case "menu":
+            <path d="M4 7h16M4 12h16M4 17h16" />
+            break;
+    }
+</svg>

@@ -1,0 +1,41 @@
+@model MyResultsViewModel
+@{
+    ViewData["Title"] = "Sonuçlarım";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Sonuçlarım</h1>
+        @if (Model.Student is { } student)
+        {
+            <p class="text-muted mb-0">@student.FullName · @student.StudentNumber</p>
+        }
+    </div>
+</div>
+
+@if (Model.Student is null)
+{
+    <div class="empty-state">Hesabınız bir öğrenci numarasına bağlı değil. Öğretim elemanınıza veya sistem yöneticisine başvurun.</div>
+}
+else if (Model.Results.Count == 0)
+{
+    <div class="empty-state">Henüz açıklanmış bir sonucunuz yok. Öğretim elemanınız sınavı kesinleştirince burada görünür.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <ul class="list-group list-group-flush">
+            @foreach (var r in Model.Results)
+            {
+                <li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
+                    <div class="flex-grow-1" style="min-width: 200px">
+                        <div class="fw-semibold">@r.Course · @r.Type.GetDisplayName()</div>
+                        <div class="small text-muted">@r.Date.ToString("dd.MM.yyyy") · @r.Title</div>
+                    </div>
+                    <div class="text-nowrap"><span class="h4 fw-bold mb-0">@r.Score.ToString("0.##")</span> <span class="text-muted">/ @r.TotalPoints.ToString("0.##")</span></div>
+                    <a class="btn btn-outline-primary" asp-action="Paper" asp-route-id="@r.PaperId" aria-label="@r.Course @r.Type.GetDisplayName() karnesi">Karne</a>
+                </li>
+            }
+        </ul>
+    </div>
+}

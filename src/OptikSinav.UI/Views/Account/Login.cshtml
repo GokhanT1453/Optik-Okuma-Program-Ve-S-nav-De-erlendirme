@@ -1,0 +1,105 @@
+@model LoginViewModel
+@{
+    // Login sayfası kendi tam sayfa düzenini kullanır; menülü _Layout burada gösterilmez.
+    Layout = null;
+    var formErrors = ViewData.ModelState[string.Empty]?.Errors;
+    var logoutMessage = TempData["LogoutMessage"] as string;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Giriş Yap - Sınav Sonuç ve Analiz Portalı</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/login-bubbles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="stage">
+        @* Baloncukları login-bubbles.js çizer; betik çalışmazsa form yine kullanılabilir. *@
+        <canvas class="bubbles" aria-hidden="true"></canvas>
+
+        <div class="brand"><partial name="_LogoMark" /> Sınav Sonuç ve Analiz Portalı</div>
+
+        <div class="scene" aria-hidden="true">
+            <div class="scene-inner">
+                <div class="shape"></div>
+                <div class="caption"></div>
+            </div>
+        </div>
+
+        <main class="side">
+            <div class="card-glass">
+                <h1>Her kâğıt, tek bakışta.</h1>
+                <p class="lead-text">Optik Sınav hesabınıza giriş yapın</p>
+
+                @* Hatalı girişte login-bubbles.js bu bölümü sunucudan gelen yenisiyle değiştirir. *@
+                <div class="login-alerts">
+                    @if (!string.IsNullOrEmpty(logoutMessage))
+                    {
+                        <div class="alert alert-success" role="status">@logoutMessage</div>
+                    }
+                    else if (Model.SessionClosed)
+                    {
+                        <div class="alert alert-info" role="status">15 dakika işlem yapılmadığı için oturumunuz kapandı. Kaldığınız yerden devam etmek için giriş yapın.</div>
+                    }
+                    @if (formErrors is { Count: > 0 })
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @foreach (var error in formErrors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @* Form tag helper gizli CSRF token'ını (__RequestVerificationToken) otomatik ekler. *@
+                <form asp-controller="Account" asp-action="Login" method="post" novalidate id="loginForm">
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="field">
+                        <label asp-for="UserNameOrEmail"></label>
+                        <input asp-for="UserNameOrEmail" class="field-input" autocomplete="username" autocapitalize="none" spellcheck="false"
+                               placeholder="kullaniciadi veya ornek@okul.edu.tr" autofocus />
+                        <span asp-validation-for="UserNameOrEmail" class="field-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Password"></label>
+                        <div class="password-box">
+                            @* Password tipindeki input, hatalı girişten sonra şifreyi geri yazmaz. *@
+                            <input asp-for="Password" class="field-input" autocomplete="current-password" placeholder="••••••••" />
+                            <button type="button" class="toggle-password" aria-label="Şifreyi göster" data-target="Password">
+                                <span class="when-hidden">Göster</span><span class="when-shown">Gizle</span>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="field-error"></span>
+                    </div>
+
+                    <div class="options">
+                        @* Yalnızca kullanıcı adı, yalnızca bu tarayıcıda saklanır (login.js); sunucuya gönderilmez. *@
+                        <label class="remember"><input type="checkbox" id="rememberName" /> Kullanıcı adımı hatırla</label>
+                        <a class="help-text" asp-action="ForgotPassword">Şifrenizi mi unuttunuz?</a>
+                    </div>
+
+                    <button type="submit" class="submit" id="loginButton">
+                        <span class="btn-label">Giriş yap</span>
+                        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                    </button>
+                </form>
+
+                <p class="secure-note">Öğrenci verileri KVKK kapsamında korunur. 15 dakika işlem yapılmazsa oturum kapanır; ortak bilgisayarda işiniz bitince yine de çıkış yapın.</p>
+            </div>
+            <footer>&copy; @DateTime.Now.Year Sınav Sonuç ve Analiz Portalı</footer>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/login.js" asp-append-version="true"></script>
+    <script src="~/js/login-bubbles.js" asp-append-version="true"></script>
+</body>
+</html>

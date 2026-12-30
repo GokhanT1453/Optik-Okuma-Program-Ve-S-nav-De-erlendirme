@@ -1,0 +1,89 @@
+@model AccountViewModel
+@inject AndroidAppPackage AndroidApp
+@{
+    ViewData["Title"] = "Hesabım";
+    var user = Model.User;
+    var roleNames = string.Join(", ", AppRoles.All.Where(User.IsInRole).Select(AppRoles.DisplayName));
+    var android = Context.Request.IsPhoneApp() ? null : AndroidApp.Find(); // uygulamanın içinde gereksiz
+}
+
+@if (user.HasFirstPassword)
+{
+    @* Verilen şifreyi başkaları da gördü: sahibi kendi şifresini belirleyene kadar başka sayfa açılmaz. *@
+    <div class="row justify-content-center" id="sifre">
+        <div class="col-lg-6">
+            <h1 class="h3 fw-bold mb-3">Kendi şifrenizi belirleyin</h1>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <div class="alert alert-warning">
+                        <strong>Size verilen şifre geçicidir.</strong> Devam etmek için onu "Şimdiki Şifre" kutusuna, kendi seçtiğiniz şifreyi alttaki iki kutuya yazın.
+                    </div>
+                    <partial name="_Password" model="Model.Password" />
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+<h1 class="h3 fw-bold mb-3">Hesabım</h1>
+
+<div class="account-head">
+    <span class="account-avatar" aria-hidden="true">@AccountViewModel.Initials(user.FullName)</span>
+    <div>
+        <div class="h5 fw-bold mb-0 text-break">@user.FullName</div>
+        <div class="text-muted">@roleNames</div>
+        @if (Model.Institution is not null)
+        {
+            <div class="text-muted">
+                @if (User.IsInRole(AppRoles.Yonetici)) { <a asp-controller="Institution" asp-action="Index">@Model.Institution</a> } else { @Model.Institution }
+            </div>
+        }
+        @if (user.LastLoginAt is { } last)
+        {
+            <div class="small text-muted">Son giriş: @last.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Bilgilerim</h2>
+                <partial name="_Profile" model="Model.Profile" />
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6" id="sifre">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Şifrem</h2>
+                <p class="small text-muted">Değişince hesabınızın açık olduğu diğer cihazlarda yeniden giriş istenir.</p>
+                <partial name="_Password" model="Model.Password" />
+            </div>
+        </div>
+    </div>
+    @if (android is not null)
+    {
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+                    <div class="flex-grow-1">
+                        <h2 class="h5 fw-bold mb-1">Android uygulaması</h2>
+                        <p class="small text-muted mb-0">
+                            Bu sayfayı Android telefonunuzda açıp uygulamayı indirin ve kurun. Bir kez kurmanız yeterli: sonraki sürümleri uygulama kendisi haber verir.
+                        </p>
+                    </div>
+                    <a class="btn btn-primary" asp-action="AndroidApp">Uygulamayı indir (@android.Version, @(Math.Max(1, android.Size / 1024 / 1024)) MB)</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}

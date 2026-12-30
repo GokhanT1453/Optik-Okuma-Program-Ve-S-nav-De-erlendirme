@@ -1,0 +1,87 @@
+@model ScanKeyViewModel
+@{
+    var exam = (Exam)ViewBag.Exam;
+    var keys = (IReadOnlyList<AnswerKey>)ViewBag.Keys;
+    ViewData["Title"] = "Cevap Anahtarı Okut";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Cevap Anahtarı</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-1">Cevap Anahtarını Okut</h1>
+        @if (exam.SheetType == SheetType.SerbestKagit && OptikSinav.BLL.Freeform.FreeformService.MapOf(exam) is { FromCamera: true })
+        {
+            <p class="text-muted">
+                Doğru şıkları yuvarlak içine aldığınız soru kâğıdının <strong>tüm sayfalarını</strong> okutun (@exam.QuestionCount soru).
+                Kâğıt işaretlemek yerine doğru şıkları <a asp-controller="QuestionPaper" asp-action="Index" asp-route-id="@exam.Id">ekranda da işaretleyebilirsiniz</a>.
+            </p>
+        }
+        else if (exam.SheetType == SheetType.SerbestKagit)
+        {
+            <p class="text-muted">
+                Doğru şıkları yuvarlak içine aldığınız <strong>öğretmen kopyasının tüm sayfalarını</strong> okutun.
+                Okuma, daha önce okutulan boş kâğıda göre yapılır; soru sayısı sınav PDF'inden gelir (@exam.QuestionCount soru).
+            </p>
+        }
+        else
+        {
+            <p class="text-muted">
+                İlk okutulan kâğıt cevap anahtarıdır. Anahtar standart hazırlanmamış olabileceği için
+                <strong>soru sayısı bu kâğıttan belirlenir</strong>; öğrenci kâğıtları da bu düzene göre okunur.
+            </p>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <partial name="_ImageReadPanel" model='(exam, "key")' />
+                <form asp-action="ScanKey" method="post">
+                    <input type="hidden" asp-for="ExamId" />
+                    <input type="hidden" asp-for="ImageId" />
+                    <div class="row mb-3"><partial name="_BookletSelect" model='(exam.BookletCount, Model.Booklet, "Bu anahtar hangi kitapçığın?", false)' /></div>
+                    <label asp-for="Answers" class="form-label"></label>
+                    <textarea asp-for="Answers" class="form-control answer-input" rows="4" autofocus
+                              data-answer-counter="#keyCounter" placeholder="ABCDE ABCDE ..."></textarea>
+                    <div class="d-flex justify-content-between mt-1">
+                        <span asp-validation-for="Answers" class="text-danger small"></span>
+                        <span class="small text-muted" id="keyCounter">0 soru</span>
+                    </div>
+                    <partial name="_AnswerLegend" model="exam.OptionCount" />
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" asp-action="Details" asp-route-id="@exam.Id">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary">Anahtarı Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Kontrol Kuralları</h2></div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item">Anahtarda boş, çift işaretli veya belirsiz soru varsa anahtar <strong>kaydedilir ama onaylanamaz</strong>.</li>
+                <li class="list-group-item">Her yeniden okutma yeni bir <strong>sürüm</strong> oluşturur; geçmiş sürümler saklanır.</li>
+                <li class="list-group-item">Onay yetkisi Öğretim Elemanındadır. Onay verilmeden öğrenci okumaya geçilemez.</li>
+            </ul>
+        </div>
+        @foreach (var key in keys)
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">@(exam.BookletCount > 1 ? $"{key.Booklet} Kitapçığı" : "Son Sürüm") (v@(key.Version))</h2></div>
+                <div class="card-body"><partial name="_AnswerGrid" model="key.Answers" /></div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/scan-upload.js" asp-append-version="true"></script>
+    <partial name="_PaperCameraAssets" />
+}

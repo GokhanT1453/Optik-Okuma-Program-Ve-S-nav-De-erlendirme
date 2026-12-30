@@ -1,0 +1,10 @@
+@model string
+@* Cevap dizisini numaralı kutucuklar halinde gösterir; boş/çoklu/belirsiz işaretler renklendirilir. *@
+<div class="answer-grid">
+    @for (var i = 0; i < Model.Length; i++)
+    {
+        var ch = Model[i];
+        var css = ch switch { '-' => "is-blank", '*' => "is-multi", '?' => "is-unclear", _ => "" };
+        <span class="answer-cell @css" title="@(i + 1). soru"><small>@(i + 1)</small>@ch</span>
+    }
+</div>

@@ -1,0 +1,57 @@
+@model List<CourseListItem>
+@{
+    ViewData["Title"] = "Dersler";
+    var isAdmin = (await AuthService.AuthorizeAsync(User, AppPolicies.KullaniciYonetimi)).Succeeded;
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Dersler</h1>
+        <p class="text-muted mb-0">@(isAdmin ? "Kurumunuzun dersleri. Dersleri ekleyin ve öğretim elemanlarına atayın." : "Size atanan dersler. Dersleri yönetici ekler ve atar.")</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a class="btn btn-primary" asp-action="Create">+ Yeni Ders</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">@(isAdmin ? "Henüz ders yok. Bir ders ekleyip öğretim elemanına atayın." : "Size atanmış ders yok. Yöneticinizden ders ataması isteyin.")</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Kod</th><th>Ders Adı</th><th>Dönem</th><th>Öğretim Elemanı</th><th class="text-center">Öğrenci</th><th class="text-center">Sınav</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Code</td>
+                            <td>
+                                @c.Name
+                                @if (c.DepartmentText is not null) { <div class="small text-muted">@c.DepartmentText</div> }
+                            </td>
+                            <td>@c.Term</td>
+                            <td>
+                                @if (c.Teachers.Count > 0) { @string.Join(", ", c.Teachers) }
+                                else { <span class="badge text-bg-warning">Atanmadı</span> }
+                            </td>
+                            <td class="text-center">
+                                @if (canManage) { <a asp-controller="Students" asp-action="Index" asp-route-id="@c.Id" aria-label="@c.Code öğrenci listesi, @c.StudentCount öğrenci">@c.StudentCount</a> }
+                                else { @c.StudentCount }
+                            </td>
+                            <td class="text-center">@c.ExamCount</td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@c.Id">Aç</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

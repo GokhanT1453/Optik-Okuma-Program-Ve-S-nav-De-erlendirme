@@ -1,0 +1,76 @@
+@model CourseFormViewModel
+@{
+    var isEdit = Model.Id is not null;
+    ViewData["Title"] = isEdit ? "Dersi Düzenle" : "Yeni Ders";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-3">@ViewData["Title"]</h1>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Department" class="form-label"></label>
+                            <select asp-for="Department" class="form-select" data-combo data-allow-new data-placeholder="Bölüm arayın…">
+                                <option value=""></option>
+                                <partial name="_ChoiceOptions" model="new ChoiceList(Model.Department, (List<ChoiceGroup>)ViewBag.Departments)" />
+                            </select>
+                            <div class="form-text">Ders <strong>@ViewBag.Institution</strong> kurumuna eklenir. Sınav adları kurum ve bölüm adıyla başlar.</div>
+                            <span asp-validation-for="Department" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Code" class="form-label"></label>
+                            <input asp-for="Code" class="form-control text-uppercase" placeholder="BIL101" />
+                            <span asp-validation-for="Code" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" placeholder="Programlamaya Giriş" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Term" class="form-label"></label>
+                            <input asp-for="Term" class="form-control" placeholder="2026-2027 Güz" list="termOptions" />
+                            <datalist id="termOptions">
+                                <option value="2026-2027 Güz"></option>
+                                <option value="2026-2027 Bahar"></option>
+                                <option value="2026-2027 Yaz"></option>
+                            </datalist>
+                            <span asp-validation-for="Term" class="text-danger small"></span>
+                        </div>
+                        @if (!isEdit)
+                        {
+                            var teachers = (List<AssignableUser>)ViewBag.Teachers;
+                            <div class="col-md-6">
+                                <label asp-for="TeacherId" class="form-label"></label>
+                                <select asp-for="TeacherId" class="form-select" data-combo data-placeholder="@(teachers.Count > 0 ? "Şimdi seçin veya sonra atayın…" : "Henüz öğretim elemanı yok")" disabled="@(teachers.Count == 0)">
+                                    <option value=""></option>
+                                    @foreach (var t in teachers) { <option value="@t.Id" selected="@(t.Id == Model.TeacherId)">@t.FullName</option> }
+                                </select>
+                                <div class="form-text">Dersin sınavlarını atadığınız öğretim elemanı hazırlar. Başkalarını ders sayfasından ekleyebilirsiniz.</div>
+                                <span asp-validation-for="TeacherId" class="text-danger small"></span>
+                            </div>
+                        }
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@Model.Id">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/combo.js" asp-append-version="true"></script>
+}

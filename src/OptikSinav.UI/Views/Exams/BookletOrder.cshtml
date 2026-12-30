@@ -1,0 +1,59 @@
+@model BookletOrderViewModel
+@{
+    var exam = Model.Exam;
+    var count = exam.QuestionCount ?? 0;
+    ViewData["Title"] = "Kitapçık Soru Sırası";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Kitapçık Soru Sırası</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Kitapçık Soru Sırası</h1>
+        <p class="text-muted mb-0">
+            Bu bilgi isteğe bağlıdır ve puanları değiştirmez. Girerseniz konu analizi ve soru başarısı bütün kitapçıklar için birlikte hesaplanır,
+            soru iptalinde A kitapçığını işaretlemeniz yeter.
+        </p>
+    </div>
+</div>
+
+@if (ViewData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form asp-action="BookletOrder" asp-route-id="@exam.Id" method="post" id="orderForm" data-count="@count">
+    @foreach (var letter in Booklets.Letters(exam.BookletCount).Skip(1))
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <label class="form-label fw-semibold" for="order_@letter">@letter kitapçığı</label>
+                <div class="form-text mt-0 mb-2">
+                    @letter kitapçığının 1., 2., 3. … sorusu A kitapçığında kaçıncı soru? @count numarayı sırayla yazın.
+                    Örnek: 1. soru A'daki 7. soruysa liste 7 ile başlar. Excel'den yapıştırabilirsiniz.
+                </div>
+                <textarea class="form-control answer-input" id="order_@letter" name="order_@letter" rows="3" inputmode="numeric" data-order placeholder="7 12 3 …">@Model.Texts.GetValueOrDefault(letter)</textarea>
+                <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-same="order_@letter">Sıra A ile aynı</button>
+                    <span class="small" data-order-info aria-live="polite"></span>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="save-bar">
+        <span class="text-muted small">Boş bıraktığınız kitapçığın sırası bilinmiyor sayılır.</span>
+        <span class="ms-auto d-flex gap-2">
+            <a class="btn btn-light" asp-action="Details" asp-route-id="@exam.Id">Vazgeç</a>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+        </span>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/booklet-order.js" asp-append-version="true"></script>
+}

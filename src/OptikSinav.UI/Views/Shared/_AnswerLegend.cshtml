@@ -1,0 +1,9 @@
+@model int
+@{ var last = (char)('A' + Model - 1); }
+<div class="answer-legend small">
+    <span><code>A</code>–<code>@last</code> işaretlenen seçenek</span>
+    <span><code>-</code> boş</span>
+    <span><code>*</code> birden fazla işaret (yanlış sayılır)</span>
+    <span><code>?</code> belirsiz işaret (kontrol kuyruğuna düşer)</span>
+    <span class="text-muted">Boşluklar yok sayılır: <code>ABCDE ABCDE</code></span>
+</div>

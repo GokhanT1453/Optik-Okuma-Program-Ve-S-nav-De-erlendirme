@@ -1,0 +1,222 @@
+@model OptikSinav.BLL.Templates.TemplateDetails
+@using OptikSinav.Omr.Templates
+@using OptikSinav.BLL.Templates
+@{
+    var t = Model.Entity;
+    var d = Model.Definition;
+    var editable = Model.IsOwn && !Model.Locked;
+    ViewData["Title"] = t.Name;
+    var version = (t.UpdatedAt ?? t.CreatedAt).Ticks;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Optik Şablonları</a></li>
+        <li class="breadcrumb-item active">@t.Name</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@t.Name</h1>
+        <p class="text-muted mb-0">
+            @(d.Anchor == AnchorMode.CornerMarks ? "Köşe işaretleriyle hizalanır" : "Kâğıt kenarlarıyla hizalanır") ·
+            <span id="inkInfo">@TemplateService.InkName(d.Ink)</span> ·
+            <span id="countInfo">@(t.IsReady ? $"{t.QuestionCount} soru, {t.OptionCount} şık" : "alan tanımlanmadı")</span>
+            @if (!t.IsActive) { <span class="badge text-bg-secondary ms-1">Pasif</span> }
+        </p>
+    </div>
+    @if (t.IsReady && t.IsActive)
+    {
+        <a class="btn btn-outline-primary" asp-controller="Exams" asp-action="Create" asp-route-templateId="@t.Id">Bu Şablonla Sınav Oluştur</a>
+    }
+</div>
+
+@if (!Model.IsOwn)
+{
+    <div class="alert alert-info small">
+        Bu şablonu siz tanıtmadınız: sınavlarınızda kullanabilir ve test okuması yapabilirsiniz, ama <strong>değiştiremezsiniz</strong>. Değişiklik gerekiyorsa kopyasını oluşturun; kopya yalnızca sizin olur.
+    </div>
+}
+else if (Model.Locked)
+{
+    <div class="alert alert-info small">
+        Bu şablon cevap anahtarı okutulmuş bir sınavda kullanıldığı için <strong>alanları değiştirilemez</strong> (sonuçlar tutarlı kalsın).
+        Değişiklik gerekiyorsa şablonun kopyasını oluşturun. Test okuması yapabilirsiniz.
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 template-tools">
+                <div class="small text-muted" id="editorHint">
+                    @if (editable)
+                    {
+                        <span>Görüntü üzerinde <strong>sürükleyerek</strong> alan çizin: bir cevap bloğunun ilk yuvarlağının sol üstünden son yuvarlağının sağ altına kadar.</span>
+                    }
+                    else
+                    {
+                        <span>Tanımlı alanlar ve yuvarlaklar gösteriliyor.</span>
+                    }
+                </div>
+                @if (editable)
+                {
+                    <div class="btn-group" role="group" aria-label="Parmak hareketi" id="touchMode" hidden>
+                        <button type="button" class="btn btn-outline-primary active" data-touch="pan" aria-pressed="true">Kaydır</button>
+                        <button type="button" class="btn btn-outline-primary" data-touch="draw" aria-pressed="false">Alan çiz</button>
+                    </div>
+                }
+                <div class="btn-group btn-group-sm" role="group" aria-label="Yakınlaştırma">
+                    <button type="button" class="btn btn-outline-secondary" data-zoom="-1" title="Uzaklaştır">−</button>
+                    <button type="button" class="btn btn-outline-secondary" data-zoom="0" title="Sığdır">Sığdır</button>
+                    <button type="button" class="btn btn-outline-secondary" data-zoom="1" title="Yakınlaştır">+</button>
+                </div>
+            </div>
+            <div class="template-stage" id="stage">
+                <div class="template-canvas" id="canvas">
+                    <img src="@Url.Action("Image", new { id = t.Id })?v=@version" alt="Şablon görüntüsü" id="templateImg" draggable="false" />
+                    <svg id="overlay" viewBox="0 0 @d.Width @d.Height" preserveAspectRatio="none" class="@(editable ? "editable" : "")"></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        @Html.AntiForgeryToken()
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">Alanlar</h2>
+                <span class="small text-muted" id="regionCount"></span>
+            </div>
+            <ul class="list-group list-group-flush" id="regionList"></ul>
+            <div class="card-body border-top" id="regionForm" hidden>
+                <div class="mb-2">
+                    <label class="form-label small mb-1" for="rType">Alan türü</label>
+                    <select class="form-select form-select-sm" id="rType">
+                        <option value="Answers">Cevap bloğu</option>
+                        <option value="StudentNumber">Öğrenci numarası</option>
+                        <option value="Booklet">Kitapçık türü (soru grubu)</option>
+                        <option value="Name">Ad-soyad (el yazısı)</option>
+                    </select>
+                </div>
+                <div data-for="Answers StudentNumber Booklet">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6" data-for="Answers StudentNumber">
+                            <label class="form-label small mb-1" for="rItems" id="rItemsLabel">Soru sayısı</label>
+                            <input type="number" class="form-control form-control-sm" id="rItems" min="1" max="100" />
+                        </div>
+                        <div class="col-6" data-for="Answers Booklet">
+                            <label class="form-label small mb-1" for="rChoices" id="rChoicesLabel">Şık sayısı</label>
+                            <select class="form-select form-select-sm" id="rChoices">
+                                <option value="2">2 (A-B)</option>
+                                <option value="3">3 (A-C)</option>
+                                <option value="4">4 (A-D)</option>
+                                <option value="5">5 (A-E)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Yön</label>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="rAcross" id="rAcrossYes" value="true" />
+                            <label class="form-check-label" for="rAcrossYes" id="rAcrossYesLabel">Şıklar yan yana (her satır bir soru)</label>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="rAcross" id="rAcrossNo" value="false" />
+                            <label class="form-check-label" for="rAcrossNo" id="rAcrossNoLabel">Şıklar alt alta (her sütun bir soru)</label>
+                        </div>
+                    </div>
+                    <div class="mb-2" data-for="Answers">
+                        <label class="form-label small mb-1" for="rFirst">İlk soru numarası</label>
+                        <input type="number" class="form-control form-control-sm" id="rFirst" min="1" max="200" />
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1" for="rLabel">Etiket (isteğe bağlı)</label>
+                    <input type="text" class="form-control form-control-sm" id="rLabel" maxlength="40" placeholder="ör. Matematik" />
+                </div>
+                @if (editable)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="rDelete">Alanı sil</button>
+                }
+            </div>
+            @if (editable)
+            {
+                <div class="card-footer bg-white">
+                    <button type="button" class="btn btn-primary w-100" id="saveBtn">Kaydet ve Yuvarlakları Yerleştir</button>
+                    <div id="saveStatus" class="mt-2"></div>
+                </div>
+            }
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Test Okuması</h2></div>
+            <div class="card-body">
+                <p class="small text-muted">Doldurulmuş bir örneğin fotoğrafını yükleyin; okunan işaretler görüntü üzerinde renklendirilir. Hiçbir şey kaydedilmez.</p>
+                <partial name="_PaperCameraButton" model='PaperCamera.For(d, "testFile")' />
+                <input type="file" accept="image/*" capture="environment" class="form-control form-control-sm" id="testFile" @(t.IsReady ? "" : "disabled") />
+                <div id="testStatus" class="mt-2 small">@(t.IsReady ? "" : "Önce alanları kaydedin.")</div>
+                <div id="testResult" class="mt-2" hidden>
+                    <div class="small text-muted">Cevaplar</div>
+                    <div class="answer-string" id="testAnswers"></div>
+                    <div class="small text-muted mt-2">Öğrenci numarası</div>
+                    <div class="fw-semibold" id="testNumber"></div>
+                    <div id="testBookletRow" hidden>
+                        <div class="small text-muted mt-2">Kitapçık türü</div>
+                        <div class="fw-semibold" id="testBooklet"></div>
+                    </div>
+                    <img id="testName" class="crop-img mt-2" alt="Ad-soyad alanı" hidden />
+                    <div class="small mt-2">
+                        <span class="legend-dot legend-filled"></span> işaretli
+                        <span class="legend-dot legend-faint ms-2"></span> belirsiz
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Şablon İşlemleri</h2></div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                @if (editable)
+                {
+                    <form asp-action="Rotate" asp-route-id="@t.Id" method="post" onsubmit="return confirm('Görüntü 90° döndürülecek ve tanımlı alanlar silinecek. Devam edilsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">90° Döndür</button>
+                    </form>
+                }
+                <form asp-action="Duplicate" asp-route-id="@t.Id" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Kopyasını Oluştur</button>
+                </form>
+                @if (Model.IsOwn)
+                {
+                    <form asp-action="ToggleActive" asp-route-id="@t.Id" method="post">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@(t.IsActive ? "Pasife Al" : "Aktif Et")</button>
+                    </form>
+                }
+                @if (Model.IsOwn && Model.ExamCount == 0)
+                {
+                    <form asp-action="Delete" asp-route-id="@t.Id" method="post" onsubmit="return confirm('Şablon kalıcı olarak silinecek. Emin misiniz?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                }
+            </div>
+            @if (Model.ExamCount > 0)
+            {
+                <div class="card-footer bg-white small text-muted">@Model.ExamCount sınavda kullanılıyor.</div>
+            }
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="templateData">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+{
+    template = d,
+    editable,
+    saveUrl = Url.Action("SaveRegions", new { id = t.Id }),
+    testUrl = Url.Action("Test", new { id = t.Id })
+}, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)).Replace("</", "<\\/"))</script>
+
+@section Scripts {
+    <script src="~/js/template-editor.js" asp-append-version="true"></script>
+    <partial name="_PaperCameraAssets" />
+}

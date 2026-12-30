@@ -1,0 +1,58 @@
+@model (Exam Exam, string Mode)
+@* Fotoğraf / taramadan okuma paneli. Sonuç form alanlarına doldurulur; kayıt kullanıcı "Kaydet"e basınca yapılır. *@
+@{
+    var freeform = Model.Exam.SheetType == SheetType.SerbestKagit;
+    var template = Model.Exam.SheetType == SheetType.KayitliSablon;
+    var map = freeform ? OptikSinav.BLL.Freeform.FreeformService.MapOf(Model.Exam) : null;
+    var pageCount = map?.PageCount ?? 1;
+}
+<div class="upload-panel mb-4" data-read-url="@Url.Action("ReadImage", "Exams", new { id = Model.Exam.Id, mode = Model.Mode })">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <label class="form-label fw-semibold mb-0" for="scanFile">📷 @(freeform ? "Sınav kâğıdının fotoğraflarından oku" : "Fotoğraftan / taramadan oku (OMR)")</label>
+        @if (Model.Exam.SheetType == SheetType.OptikForm)
+        {
+            <a class="small" asp-controller="Exams" asp-action="Form" asp-route-id="@Model.Exam.Id">Optik formu indir (PDF)</a>
+        }
+        else if (template && Model.Exam.FormTemplateId is not null)
+        {
+            <span class="small text-muted">Kayıtlı şablona göre okunur</span>
+        }
+    </div>
+    <partial name="_PaperCameraButton" model='PaperCamera.For(Model.Exam, "scanFile", pageCount)' />
+    <div class="d-flex gap-2">
+        @* capture="environment": çerçeveli kamera betiği çalışmazsa telefonda doğrudan arka kamera açılır *@
+        <input type="file" accept="image/*" capture="environment" class="form-control" id="scanFile" @(freeform ? "multiple" : "") />
+        <button type="button" class="btn btn-primary text-nowrap" id="scanReadBtn">Görüntüyü Oku</button>
+    </div>
+    <div class="form-text">
+        @if (map is { FromCamera: true })
+        {
+            <span>@if (pageCount > 1) { <span>Bir öğrencinin <strong>tüm sayfalarını (@pageCount)</strong> birlikte seçin; sıra önemli değil. </span> }
+            Kâğıt baskısından tanınır. Tamamı görünecek şekilde, düz, gölgesiz ve iyi ışıkta çekin.</span>
+        }
+        else if (freeform)
+        {
+            <span>Kâğıdın <strong>tüm sayfalarını (@pageCount)</strong> birlikte seçin. Sayfalar QR koddan tanınır; sıra önemli değil.
+            Köşelerdeki siyah kareler ve sol kenardaki QR kod görünmeli.</span>
+        }
+        else if (template)
+        {
+            <span><strong>Kâğıdın tamamı görünecek</strong> şekilde, düz, gölgesiz ve iyi ışıkta çekin (veya tarayın).</span>
+        }
+        else if (Model.Exam.SheetType == SheetType.WordKagidi)
+        {
+            <span>Kâğıdın <strong>yalnızca ilk sayfasını</strong>, tamamı ve dört köşedeki siyah kareler görünecek şekilde, düz ve iyi ışıkta çekin.</span>
+        }
+        else
+        {
+            <span>Kâğıdın tamamı ve dört köşedeki siyah kareler görünecek şekilde, düz ve iyi ışıkta çekin.</span>
+        }
+    </div>
+    <div id="scanStatus" class="mt-3"></div>
+    <div id="scanCrops" class="mt-2 d-none">
+        <div class="small text-muted mb-1">@(map is { FromCamera: true, NameArea: null } ? "Kâğıdın üst kısmı" : "Kâğıttaki ad-soyad (el yazısı)")</div>
+        <img id="scanNameImg" class="crop-img" alt="Kâğıttan kırpılan ad-soyad alanı" />
+        <div class="small text-muted mt-2 mb-1">Kâğıttaki numara</div>
+        <img id="scanNumberImg" class="crop-img crop-number" alt="Kâğıttan kırpılan numara alanı" />
+    </div>
+</div>

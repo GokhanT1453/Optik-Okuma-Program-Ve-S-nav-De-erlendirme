@@ -1,0 +1,59 @@
+@model List<UserListItem>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var students = (bool)ViewBag.Students;
+    var studentCount = (int)ViewBag.StudentCount;
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Kullanıcılar</h1>
+        <p class="text-muted mb-0">Kurumunuzun hesapları. Hesap açın, rol verin, ders atayın. Öğrencilere dersin öğretim elemanı da hesap açabilir.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (OptikSinav.UI.Controllers.MailSettingsController.IsAvailable(Context)) { <a class="btn btn-outline-secondary" asp-controller="MailSettings" asp-action="Index">E-posta Ayarları</a> }
+        <a class="btn btn-primary" asp-action="Create">+ Yeni Kullanıcı</a>
+    </div>
+</div>
+
+@if (students || studentCount > 0)
+{
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item"><a class="nav-link @(students ? "" : "active")" aria-current="@(students ? null : "page")" asp-action="Index">Görevliler</a></li>
+        <li class="nav-item"><a class="nav-link @(students ? "active" : "")" aria-current="@(students ? "page" : null)" asp-action="Index" asp-route-students="true">Öğrenciler (@studentCount)</a></li>
+    </ul>
+}
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Ad Soyad</th><th>Kullanıcı Adı</th><th>E-posta</th><th>Rol</th>@if (!students) { <th>Dersleri</th> }<th>Son Giriş</th><th>Durum</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var u = item.User;
+                    <tr class="@(u.IsActive ? "" : "text-muted")">
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.UserName</td>
+                        <td>@u.Email</td>
+                        <td>@string.Join(", ", item.Roles.Select(AppRoles.DisplayName))</td>
+                        @if (!students)
+                        {
+                            <td>
+                                @if (u.InstitutionId is null) { <span class="badge text-bg-warning">Kurumunu seçmedi</span> }
+                                else if (!item.Roles.Any(AppRoles.OnCourses.Contains)) { <span class="text-muted">—</span> }
+                                else if (item.CourseCodes.Count == 0) { <span class="badge text-bg-warning">Atanmadı</span> }
+                                else { <span class="small" title="@string.Join(", ", item.CourseCodes)">@string.Join(", ", item.CourseCodes.Take(4))@(item.CourseCodes.Count > 4 ? $" +{item.CourseCodes.Count - 4}" : "")</span> }
+                            </td>
+                        }
+                        <td class="small">@(u.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "—")</td>
+                        <td>@if (u.IsActive) { <span class="badge text-bg-success">Aktif</span> } else { <span class="badge text-bg-secondary">Pasif</span> }</td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@u.Id">Düzenle</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

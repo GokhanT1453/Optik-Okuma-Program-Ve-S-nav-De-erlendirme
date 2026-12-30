@@ -1,0 +1,10 @@
+@model PaperStatus
+@{
+    var css = Model switch
+    {
+        PaperStatus.KontrolGerekli => "text-bg-danger",
+        PaperStatus.Dogrulandi => "text-bg-info",
+        _ => "text-bg-success"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

@@ -1,0 +1,80 @@
+@model SetupViewModel
+@{
+    // Giriş sayfasıyla aynı görünüm; menülü _Layout burada gösterilmez.
+    Layout = null;
+    var formErrors = ViewData.ModelState[string.Empty]?.Errors;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>İlk Kurulum - Sınav Sonuç ve Analiz Portalı</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+</head>
+<body class="login-body">
+    <div class="login-shell">
+        <main class="form-panel">
+            <div class="form-wrap">
+                <div class="mobile-brand">
+                    <div class="brand-logo"><partial name="_LogoMark" /></div>
+                    <div class="brand-name">Sınav Sonuç ve Analiz Portalı</div>
+                </div>
+
+                <h2 class="form-title">Yönetici hesabınızı oluşturun</h2>
+                <p class="form-subtitle">Programı ilk kez açıyorsunuz. Yönetici hesabı kullanıcıları ve dersleri yönetir; sınavları, sonra açacağınız öğretim elemanı hesabı hazırlar. Sonraki adımda kurumunuzu seçersiniz.</p>
+
+                @if (formErrors is { Count: > 0 })
+                {
+                    <div class="alert alert-danger login-alert" role="alert">
+                        @foreach (var error in formErrors)
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+
+                <form asp-controller="Setup" asp-action="Index" method="post" novalidate>
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
+                        <span asp-validation-for="FullName" class="field-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label"></label>
+                        <input asp-for="UserName" class="form-control" autocomplete="username" />
+                        <span asp-validation-for="UserName" class="field-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">@PasswordRules.Hint</div>
+                        <span asp-validation-for="Password" class="field-error"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                    </div>
+                    <button type="submit" class="btn btn-login w-100">Hesabı Oluştur ve Başla</button>
+                </form>
+
+                <div class="secure-note">
+                    Şifrenizi not edin: bu bilgisayardaki tek yönetici hesabı budur. Unutulursa ancak E-posta Ayarları yapılmışsa yenilenebilir.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+</body>
+</html>

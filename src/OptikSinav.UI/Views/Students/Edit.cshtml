@@ -1,0 +1,36 @@
+@model StudentFormViewModel
+@{
+    ViewData["Title"] = "Öğrenciyi Düzenle";
+    var row = (CourseStudent)ViewBag.Row;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 fw-bold mb-1">Öğrenciyi Düzenle</h1>
+        <p class="text-muted">@row.Course.Code — @row.Course.Name</p>
+        <div class="card shadow-sm">
+            <form asp-action="Edit" asp-route-id="@row.Id" method="post" class="card-body p-4" autocomplete="off">
+                @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div> }
+                <div class="mb-3">
+                    <div class="form-label mb-1">Öğrenci No</div>
+                    <div class="fw-semibold">@Model.Number</div>
+                    <div class="form-text">Numara değiştirilemez. Yanlışsa öğrenciyi listeden çıkarıp doğru numarayla yeniden ekleyin.</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" maxlength="100" required />
+                    <div class="form-text">Ad, öğrencinin bütün derslerinde ve raporlarda değişir.</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Section" class="form-label"></label>
+                    <input asp-for="Section" class="form-control" maxlength="20" />
+                    <div class="form-text">Şube yalnızca bu ders için geçerlidir.</div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a class="btn btn-light" asp-action="Index" asp-route-id="@row.CourseId">Vazgeç</a>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

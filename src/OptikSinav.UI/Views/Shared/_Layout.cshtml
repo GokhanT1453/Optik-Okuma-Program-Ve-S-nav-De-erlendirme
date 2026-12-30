@@ -1,0 +1,97 @@
+@{
+    var inPhoneApp = Context.Request.IsPhoneApp(); // Android uygulamasının içinde: menü ve çıkış uygulamanın kendisinde
+    var fullName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
+    var initials = AccountViewModel.Initials(fullName);
+    var roleNames = string.Join(", ", AppRoles.All.Where(User.IsInRole).Select(AppRoles.DisplayName));
+    var canScan = (await AuthService.AuthorizeAsync(User, AppPolicies.Okutma)).Succeeded;
+    var canReport = (await AuthService.AuthorizeAsync(User, AppPolicies.RaporGoruntuleme)).Succeeded;
+    var canSeeCourses = (await AuthService.AuthorizeAsync(User, AppPolicies.DersGoruntuleme)).Succeeded;
+    var isAdmin = (await AuthService.AuthorizeAsync(User, AppPolicies.KullaniciYonetimi)).Succeeded;
+    var canManageExams = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isStudent = User.IsInRole(AppRoles.Ogrenci);
+    var links = new List<(string Text, string Icon, string Controller, string Action, bool Active)>();
+    void Link(bool allowed, string text, string icon, string to, string page = "Index", bool? active = null)
+    {
+        if (allowed) links.Add((text, icon, to, page, active ?? controller == to));
+    }
+    Link(isStudent, "Sonuçlarım", "chart", "MyResults");
+    Link(!isStudent, "Panel", "home", "Home");
+    Link(canSeeCourses, "Dersler", "book", "Courses", active: controller is "Courses" or "Students");
+    Link(canScan, "Sınavlar", "exam", "Exams", active: controller is "Exams" or "Topics" or "QuestionPaper" or "BulkScan" && action != "Review");
+    Link(canScan, "Kontrol Kuyruğu", "eye", "Exams", "Review", controller == "Exams" && action == "Review");
+    Link(canManageExams, "Optik Şablonları", "template", "Templates");
+    Link(canReport, "Raporlar", "chart", "Reports");
+    Link(isAdmin, "Kullanıcılar", "users", "Users");
+    Link(isAdmin, "İşlem Kayıtları", "clock", "AuditLogs");
+    if (ViewData["OnlyThisPage"] is true) links = [("Kurum Seçimi", "home", "Institution", "Index", true)];
+    var session = Context.CurrentSession();
+    if (session is { MustChangePassword: true }) links = []; // geçici şifre değişene kadar yalnızca Hesabım açılır
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Optik Sınav Değerlendirme</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body class="app @(inPhoneApp ? "in-phone-app" : "")">
+    <a class="skip-link no-print" href="#icerik">İçeriğe geç</a>
+
+    @if (!inPhoneApp)
+    {
+    <!-- Dar ekranda üst çubuk; geniş ekranda yalnızca soldaki simge menüsü görünür -->
+    <header class="app-top d-lg-none no-print">
+        <a class="app-top-brand" asp-controller="Home" asp-action="Index"><partial name="_LogoMark" /> Optik Sınav</a>
+        <button class="app-top-menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainNav" aria-controls="mainNav" aria-label="Menüyü aç">
+            <partial name="_Icon" model='"menu"' />
+        </button>
+    </header>
+
+    <nav class="app-rail offcanvas-lg offcanvas-start no-print" id="mainNav" tabindex="-1" aria-label="Ana menü">
+        <div class="rail-inner">
+            <button type="button" class="btn-close rail-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#mainNav" aria-label="Menüyü kapat"></button>
+            <a class="rail-brand" asp-controller="Home" asp-action="Index" title="Optik Sınav">
+                <span class="rail-logo"><partial name="_LogoMark" /></span><span class="rail-label">Optik Sınav</span>
+            </a>
+            @foreach (var link in links)
+            {
+                <a class="rail-link @(link.Active ? "active" : "")" asp-controller="@link.Controller" asp-action="@link.Action" aria-current="@(link.Active ? "page" : null)">
+                    <partial name="_Icon" model="link.Icon" /><span class="rail-label">@link.Text</span>
+                </a>
+            }
+            <a class="rail-user @(controller == "Account" ? "active" : "")" asp-controller="Account" asp-action="Index" aria-current="@(controller == "Account" ? "page" : null)">
+                <span class="rail-me"><span class="rail-avatar" aria-hidden="true">@initials</span><span class="rail-me-text">Hesabım</span></span>
+                <span class="rail-label"><span class="rail-name">@fullName</span><span class="rail-role">@roleNames</span></span>
+            </a>
+            @* Çıkış POST ile yapılır; form tag helper anti-forgery token'ı otomatik ekler. *@
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="rail-link"><partial name="_Icon" model='"logout"' /><span class="rail-label">Çıkış</span></button>
+            </form>
+        </div>
+    </nav>
+    }
+
+    <div class="app-main">
+        <main role="main" class="container-xl py-4" id="icerik" tabindex="-1">
+            <partial name="_StatusMessage" />
+            @RenderBody()
+        </main>
+        <footer class="app-footer no-print">&copy; @DateTime.Now.Year Sınav Sonuç ve Analiz Portalı</footer>
+    </div>
+
+    @if (session is not null) { <partial name="_SessionWarning" /> }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/session-guard.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

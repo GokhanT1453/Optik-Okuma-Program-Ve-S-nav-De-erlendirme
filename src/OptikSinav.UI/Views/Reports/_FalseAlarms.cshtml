@@ -1,0 +1,2 @@
+@model double
+@(Model < 0.000001 ? "0,000001'den az" : Model < 0.1 ? Model.ToString("0.######") : Model.ToString("0.#"))

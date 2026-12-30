@@ -1,0 +1,26 @@
+@model (SimilarityReport Report, IReadOnlyList<PairSimilarity> Pairs)
+<div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Öğrenciler</th><th class="text-center">Aynı yanlış</th><th class="text-center">Aynı cevap</th><th class="text-end">Tesadüfen beklenen çift</th><th>Sonuç</th><th class="no-print"></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Pairs)
+            {
+                var a = Model.Report.Papers[p.PaperA];
+                var b = Model.Report.Papers[p.PaperB];
+                <tr>
+                    <td>
+                        <div><span class="fw-semibold">@a.StudentName</span> <span class="small text-muted">@a.StudentNumber · @a.Score.ToString("0.##") puan</span></div>
+                        <div><span class="fw-semibold">@b.StudentName</span> <span class="small text-muted">@b.StudentNumber · @b.Score.ToString("0.##") puan</span></div>
+                    </td>
+                    <td class="text-center"><span class="fw-semibold">@p.SameWrong</span><div class="small text-muted">ikisinin de yanlış yaptığı @p.BothWrong sorudan</div></td>
+                    <td class="text-center">@p.Same / @p.Compared<div class="small text-muted">beklenen @p.ExpectedSame.ToString("0.#")</div></td>
+                    <td class="text-end"><partial name="_FalseAlarms" model="p.FalseAlarms" /></td>
+                    <td><partial name="_SimilarityLevel" model="p.Level" /></td>
+                    <td class="text-end no-print"><a class="btn btn-sm btn-outline-primary" asp-action="Compare" asp-route-id="@Model.Report.Exam.Id" asp-route-a="@p.PaperA" asp-route-b="@p.PaperB">Karşılaştır</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

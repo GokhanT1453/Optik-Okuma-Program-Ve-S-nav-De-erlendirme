@@ -1,0 +1,8 @@
+@model double
+@{ var css = Model >= 70 ? "bg-success" : Model >= 40 ? "bg-warning" : "bg-danger"; }
+<div class="d-flex align-items-center gap-2">
+    <div class="progress flex-grow-1" style="height:8px" role="progressbar" aria-valuenow="@Model.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar @css" style="width:@(Model.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+    </div>
+    <span class="small text-nowrap" style="width:3.2rem">%@Model.ToString("0.#")</span>
+</div>

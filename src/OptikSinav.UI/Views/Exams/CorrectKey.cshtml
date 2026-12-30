@@ -1,0 +1,93 @@
+@model KeyCorrectionForm
+@{
+    var exam = Model.Exam;
+    var letters = Booklets.Letters(exam.BookletCount);
+    var options = Enumerable.Range(0, exam.OptionCount).Select(i => (char)('A' + i)).ToArray();
+    ViewData["Title"] = "Anahtarı Düzelt";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@exam.Id">@exam.Course.Code · @exam.Title</a></li>
+        <li class="breadcrumb-item active">Anahtarı Düzelt</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Anahtarı Düzelt, Soru İptal Et</h1>
+        <p class="text-muted mb-0">
+            Yanlış girilen doğru şıkkı değiştirin veya hatalı soruyu iptal edin.
+            @(Model.PaperCount == 0 ? "Henüz kâğıt okutulmadı; kâğıtlar yeni anahtara göre puanlanır." : $"Kaydedince okutulmuş {Model.PaperCount} kâğıt yeniden puanlanır; kâğıtları tekrar okutmanız gerekmez.")
+        </p>
+    </div>
+</div>
+
+<form asp-action="CorrectKey" asp-route-id="@exam.Id" method="post" id="correctForm" data-papers="@Model.PaperCount">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 fw-bold">İptal edilen sorunun puanı ne olsun?</h2>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="rule" id="ruleAll" value="@CancelRule.HerkeseDogru" checked="@(Model.Rule == CancelRule.HerkeseDogru)" />
+                <label class="form-check-label" for="ruleAll"><strong>Herkes doğru yapmış sayılır.</strong> <span class="text-muted">Her öğrenci sorunun puanını alır.</span></label>
+            </div>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="radio" name="rule" id="ruleShare" value="@CancelRule.PuaniDagit" checked="@(Model.Rule == CancelRule.PuaniDagit)" />
+                <label class="form-check-label" for="ruleShare"><strong>Puanı diğer sorulara dağıtılır.</strong> <span class="text-muted">Soru hiç sorulmamış gibi olur; toplam puan kalan sorulara bölünür.</span></label>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Linked)
+    {
+        <div class="alert alert-info">Kitapçıkların soru sırası girildiği için A kitapçığında iptal ettiğiniz soru, diğer kitapçıklarda da kendiliğinden iptal edilir. Şıkların yeri kitapçıklarda aynıysa düzelttiğiniz doğru şık da taşınır; kaydetmeden önce aşağıdan kontrol edin.</div>
+    }
+    else if (exam.BookletCount > 1)
+    {
+        <div class="alert alert-info">
+            Aynı soru her kitapçıkta farklı sıradadır: bir soruyu iptal ederken <strong>her kitapçıkta ayrı ayrı</strong> işaretleyin.
+            <a asp-action="BookletOrder" asp-route-id="@exam.Id">Soru sırasını girerseniz</a> A kitapçığında işaretlemeniz yeter.
+        </div>
+    }
+
+    @foreach (var letter in letters)
+    {
+        var questions = Model.Questions.Where(q => q.Booklet == letter).ToList();
+        var follows = Model.Linked && letter != Booklets.First;
+        <section class="card shadow-sm mb-4" data-booklet="@letter" data-same-options="@(follows && Model.SameOptions.Contains(letter) ? "1" : "")">
+            @if (letters.Count > 1)
+            {
+                <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">@letter kitapçığı</h2></div>
+            }
+            <div class="card-body">
+                <div class="correct-grid">
+                    @foreach (var q in questions)
+                    {
+                        <div class="correct-cell" data-number="@q.Number" data-first="@Model.Order.ToFirst(letter, q.Number)">
+                            <span class="correct-no">@q.Number</span>
+                            <select class="form-select form-select-sm" name="key_@(letter)_@(q.Number)" data-original="@q.CorrectOption" aria-label="@(letters.Count > 1 ? $"{letter} kitapçığı, " : "")@(q.Number). sorunun doğru şıkkı">
+                                @foreach (var o in options) { <option value="@o" selected="@(o == q.CorrectOption)">@o</option> }
+                            </select>
+                            <label class="correct-cancel">
+                                <input class="form-check-input" type="checkbox" name="cancel_@(letter)_@(q.Number)" value="1" checked="@q.IsCancelled" data-original="@(q.IsCancelled ? "1" : "")" disabled="@follows" />
+                                İptal
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <div class="save-bar">
+        <span id="changeInfo" aria-live="polite">Değişiklik yok</span>
+        <span class="ms-auto d-flex gap-2">
+            <a class="btn btn-light" asp-action="Details" asp-route-id="@exam.Id">Vazgeç</a>
+            <button type="submit" class="btn btn-primary" id="correctSave">@(Model.PaperCount == 0 ? "Kaydet" : "Kaydet ve Yeniden Puanla")</button>
+        </span>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/correct-key.js" asp-append-version="true"></script>
+}

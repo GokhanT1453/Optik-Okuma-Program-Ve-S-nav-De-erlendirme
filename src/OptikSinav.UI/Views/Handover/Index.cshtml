@@ -1,0 +1,71 @@
+@model HandoverViewModel
+@{
+    ViewData["Title"] = "Sınav Devri";
+}
+
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Panel</a></li><li class="breadcrumb-item active">Sınav Devri</li></ol></nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Sınav Devri</h1>
+        <p class="text-muted mb-0">Her öğretim elemanı yalnızca kendi sınavlarını görür. Hazırlayanı artık dersin öğretim elemanı olmayan sınavları hiçbir öğretim elemanı açamaz; burada başka bir öğretim elemanına devredersiniz.</p>
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">Devredilmeyi bekleyen sınav yok.</div>
+    return;
+}
+@if (Model.Teachers.Count == 0)
+{
+    <div class="alert alert-warning">Devredebilmek için önce bir <a asp-controller="Users" asp-action="Create">öğretim elemanı hesabı açın</a>.</div>
+}
+
+<div class="card shadow-sm">
+    <ul class="list-group list-group-flush">
+        @foreach (var item in Model.Items)
+        {
+            var parts = new List<string>();
+            if (item.ExamCount > 0) { parts.Add($"{item.ExamCount} sınav"); }
+            if (item.TopicCount > 0) { parts.Add($"{item.TopicCount} konu"); }
+            if (item.StudentCount > 0) { parts.Add($"listede {item.StudentCount} öğrenci"); }
+            var assigned = Model.Teachers.Where(t => t.CourseIds.Contains(item.CourseId)).ToList();
+            var others = Model.Teachers.Except(assigned).ToList();
+            var fieldId = $"teacher-{item.CourseId}-{item.OwnerId}";
+            <li class="list-group-item py-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-6">
+                        <div class="fw-semibold">@item.Code — @item.Name</div>
+                        <div class="small text-muted">@item.Term</div>
+                        <div class="mt-1">@string.Join(", ", parts)</div>
+                        <div class="small text-muted">Hazırlayan: @item.OwnerName (@item.Reason)</div>
+                    </div>
+                    @if (Model.Teachers.Count > 0)
+                    {
+                        <form asp-action="Index" method="post" class="col-lg-6"
+                              onsubmit="return confirm(this.dataset.ask.replace('…', this.teacherId.selectedOptions[0].text));" data-ask="Bunlar … adlı öğretim elemanına devredilsin mi? Bundan sonra yalnızca o görür.">
+                            <input type="hidden" name="courseId" value="@item.CourseId" />
+                            <input type="hidden" name="ownerId" value="@item.OwnerId" />
+                            <label class="form-label small mb-1" for="@fieldId">Devredilecek öğretim elemanı</label>
+                            <div class="d-flex gap-2">
+                                <select id="@fieldId" name="teacherId" class="form-select" required>
+                                    @if (assigned.Count != 1) { <option value="">Seçin…</option> }
+                                    @if (assigned.Count > 0)
+                                    {
+                                        <optgroup label="Dersin öğretim elemanları">@foreach (var t in assigned) { <option value="@t.Id">@t.FullName</option> }</optgroup>
+                                    }
+                                    @if (others.Count > 0)
+                                    {
+                                        <optgroup label="Diğerleri (derse de atanır)">@foreach (var t in others) { <option value="@t.Id">@t.FullName</option> }</optgroup>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-primary">Devret</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+</div>

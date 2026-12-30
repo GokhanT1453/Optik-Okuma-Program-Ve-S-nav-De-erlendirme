@@ -1,0 +1,13 @@
+@* Oturum kapanmadan bir dakika önce çıkan uyarı; ne zaman çıkacağına js/session-guard.js karar verir. *@
+<dialog class="session-warning no-print" id="sessionWarning" aria-labelledby="sessionWarningTitle"
+        data-left="@Context.SecondsLeft()" data-status="@Url.Action("SessionStatus", "Account")" data-extend="@Url.Action("ExtendSession", "Account")" data-login="@Url.Action("Login", "Account")">
+    <h2 class="h5 fw-bold mb-2" id="sessionWarningTitle">Oturumunuz 1 dakika içinde kapanacak</h2>
+    <p class="mb-1">Bir süredir işlem yapmadınız. Devam ediyorsanız oturumu uzatın; kaydedilmemiş yazılarınız yerinde kalır.</p>
+    <p class="session-countdown" aria-hidden="true"><strong id="sessionSeconds">60</strong> saniye</p>
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-secondary">Çıkış Yap</button>
+        </form>
+        <button type="button" class="btn btn-primary" id="sessionExtend" autofocus>Oturumu Uzat</button>
+    </div>
+</dialog>

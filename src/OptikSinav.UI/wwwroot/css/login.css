@@ -1,0 +1,325 @@
+/* =====================================================================
+   Sınav Sonuç ve Analiz Portalı — Login Sayfası
+   ===================================================================== */
+:root {
+    --brand-900: #0b1736;
+    --brand-800: #12245a;
+    --brand-700: #1d3a8a;
+    --brand-500: #3b6cf6;
+    --brand-400: #5b8cff;
+    --accent: #22c7a9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --surface: #ffffff;
+    --page: #f4f7fc;
+    --danger: #dc2626;
+    --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+.login-body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--page);
+}
+
+.login-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ---------------- Sol marka paneli ---------------- */
+.brand-panel {
+    position: relative;
+    flex: 1 1 52%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2.5rem;
+    padding: 3rem 3.5rem;
+    color: #fff;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 10%, rgba(91, 140, 255, .35), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(34, 199, 169, .25), transparent 40%),
+        linear-gradient(150deg, var(--brand-900) 0%, var(--brand-800) 55%, var(--brand-700) 100%);
+}
+
+/* İnce ızgara deseni */
+.brand-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+    pointer-events: none;
+}
+
+.brand-panel > * { position: relative; }
+
+.brand-top { display: flex; align-items: center; gap: .9rem; }
+
+.brand-logo {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand-500), var(--accent));
+    box-shadow: 0 10px 25px -8px rgba(59, 108, 246, .7);
+    flex-shrink: 0;
+}
+.brand-logo .logo-mark { width: 34px; height: 34px; }
+
+.brand-eyebrow {
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .6);
+}
+.brand-name { font-weight: 700; font-size: 1.1rem; }
+
+.brand-hero { max-width: 520px; }
+.brand-hero h1 {
+    font-size: clamp(2rem, 3.2vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    margin-bottom: 1rem;
+}
+.brand-hero h1 span {
+    background: linear-gradient(90deg, #9cb8ff, var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.brand-hero p { color: rgba(255, 255, 255, .72); font-size: 1.02rem; line-height: 1.65; }
+
+/* Dekoratif analiz kartı */
+.insight-card {
+    margin-top: 2rem;
+    max-width: 380px;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .07);
+    backdrop-filter: blur(8px);
+}
+.insight-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .85rem;
+    color: rgba(255, 255, 255, .8);
+    margin-bottom: 1rem;
+}
+.insight-badge {
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .75rem;
+    color: #0b3b33;
+    background: var(--accent);
+}
+.insight-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: .6rem;
+    height: 90px;
+}
+.insight-bars i {
+    flex: 1;
+    height: var(--h);
+    border-radius: 6px 6px 3px 3px;
+    background: linear-gradient(180deg, var(--brand-400), rgba(91, 140, 255, .35));
+    animation: grow .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+.insight-bars i:last-child { background: linear-gradient(180deg, var(--accent), rgba(34, 199, 169, .4)); }
+.insight-bars i:nth-child(2) { animation-delay: .05s; }
+.insight-bars i:nth-child(3) { animation-delay: .1s; }
+.insight-bars i:nth-child(4) { animation-delay: .15s; }
+.insight-bars i:nth-child(5) { animation-delay: .2s; }
+.insight-bars i:nth-child(6) { animation-delay: .25s; }
+.insight-bars i:nth-child(7) { animation-delay: .3s; }
+
+@keyframes grow { from { height: 0; } }
+
+.brand-features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.75rem;
+    font-size: .9rem;
+    color: rgba(255, 255, 255, .8);
+}
+.brand-features li { display: flex; align-items: center; gap: .5rem; }
+.brand-features .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(34, 199, 169, .2);
+}
+
+/* ---------------- Sağ form paneli ---------------- */
+.form-panel {
+    flex: 1 1 48%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.25rem;
+    background: var(--surface);
+}
+
+.form-wrap { width: 100%; max-width: 410px; }
+
+.mobile-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    text-align: center;
+    margin-bottom: 2rem;
+}
+.mobile-brand .brand-name { color: var(--brand-800); font-size: 1.15rem; }
+
+.form-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: .35rem; }
+.form-subtitle { color: var(--muted); margin-bottom: 1.75rem; }
+
+.login-alert { border-radius: var(--radius); font-size: .92rem; padding: .8rem 1rem; }
+
+.form-label { font-weight: 600; font-size: .9rem; margin-bottom: .4rem; }
+
+/* İkonlu input */
+.field { position: relative; }
+.field-icon {
+    position: absolute;
+    left: .95rem;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+    transition: color .15s;
+}
+.field .form-control {
+    height: 50px;
+    padding-left: 2.75rem;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    background: #f8fafc;
+    font-size: .97rem;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.field .form-control.has-toggle { padding-right: 3rem; }
+.field .form-control::placeholder { color: #a8b3c4; }
+.field .form-control:focus {
+    background: #fff;
+    border-color: var(--brand-500);
+    box-shadow: 0 0 0 4px rgba(59, 108, 246, .14);
+}
+.field:focus-within .field-icon { color: var(--brand-500); }
+
+/* jQuery Validation hatalı alan durumu */
+.field .form-control.input-validation-error {
+    border-color: var(--danger);
+    background: #fff7f7;
+}
+.field .form-control.input-validation-error:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, .12); }
+
+.field-error { display: block; margin-top: .35rem; font-size: .83rem; color: var(--danger); }
+.field-error:empty { display: none; }
+
+.toggle-password {
+    position: absolute;
+    right: .4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+}
+.toggle-password:hover { color: var(--brand-700); background: #eef2ff; }
+.toggle-password:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+.toggle-password svg { width: 20px; height: 20px; }
+.toggle-password .eye-closed { display: none; }
+.toggle-password.is-visible .eye-open { display: none; }
+.toggle-password.is-visible .eye-closed { display: block; }
+
+.form-check-input { width: 1.1em; height: 1.1em; cursor: pointer; }
+.form-check-input:checked { background-color: var(--brand-500); border-color: var(--brand-500); }
+.form-check-input:focus { box-shadow: 0 0 0 4px rgba(59, 108, 246, .14); }
+.form-check-label { font-size: .92rem; cursor: pointer; }
+
+.help-text { font-size: .88rem; color: var(--brand-500); font-weight: 500; cursor: help; }
+
+.btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    height: 52px;
+    border: 0;
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 1rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+    box-shadow: 0 12px 24px -10px rgba(29, 58, 138, .6);
+    transition: transform .15s, box-shadow .15s, filter .15s;
+}
+.btn-login:hover { color: #fff; filter: brightness(1.07); transform: translateY(-1px); }
+.btn-login:active { transform: translateY(0); }
+.btn-login:focus-visible { color: #fff; outline: 3px solid rgba(59, 108, 246, .4); outline-offset: 2px; }
+.btn-login:disabled { color: #fff; opacity: .8; transform: none; }
+
+.secure-note {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    margin-top: 1.75rem;
+    padding: .85rem 1rem;
+    border-radius: var(--radius);
+    font-size: .82rem;
+    line-height: 1.45;
+    color: var(--muted);
+    background: #f1f5f9;
+}
+.secure-note svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent); }
+
+.form-footer { margin-top: 2rem; text-align: center; font-size: .8rem; color: #94a3b8; }
+
+/* ---------------- Mobil ---------------- */
+@media (max-width: 991.98px) {
+    .form-panel {
+        align-items: flex-start;
+        background:
+            radial-gradient(circle at 50% -20%, rgba(59, 108, 246, .14), transparent 55%),
+            var(--surface);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .form-panel { padding: 2rem 1rem; }
+    .form-title { font-size: 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .insight-bars i { animation: none; }
+    .btn-login { transition: none; }
+}

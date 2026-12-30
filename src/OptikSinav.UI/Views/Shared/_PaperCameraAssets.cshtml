@@ -1,0 +1,4 @@
+@inject PhoneCameraAddress CameraAddress
+@* Çerçeveli kameranın stili ve betiği; düğmenin bulunduğu sayfanın Scripts bölümüne konur. *@
+<link rel="stylesheet" href="~/css/paper-camera.css" asp-append-version="true" />
+<script src="~/js/paper-camera.js" asp-append-version="true" data-https-port="@CameraAddress.HttpsPort"></script>

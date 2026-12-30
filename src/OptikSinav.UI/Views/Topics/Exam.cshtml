@@ -1,0 +1,114 @@
+@model QuestionGroups
+@{
+    var exam = Model.Exam;
+    var count = exam.QuestionCount ?? 0;
+    ViewData["Title"] = "Soru Grupları";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Courses" asp-action="Details" asp-route-id="@exam.CourseId">@exam.Course.Code</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Exams" asp-action="Details" asp-route-id="@exam.Id">@exam.Title</a></li>
+        <li class="breadcrumb-item active">Soru Grupları</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Soru Grupları</h1>
+        <p class="text-muted mb-0">Soruları seçin, sonra ait oldukları konuya basın. Rapor, her öğrencinin hangi konuda iyi olduğunu bu gruplara göre gösterir.</p>
+    </div>
+</div>
+
+@if (exam.BookletCount > 1)
+{
+    <div class="alert alert-info">
+        Soruları <strong>A kitapçığının</strong> numaralarına göre gruplayın.
+        @if (BookletOrder.Of(exam).IsComplete) { <span>Diğer kitapçıkların soruları, girdiğiniz soru sırasına göre aynı gruba girer.</span> }
+        else { <span>Diğer kitapçıkları alan öğrencilerin konu analizi için <a asp-controller="Exams" asp-action="BookletOrder" asp-route-id="@exam.Id">soru sırasını da girin</a>.</span> }
+    </div>
+}
+
+<form asp-action="Exam" asp-route-id="@exam.Id" method="post" enctype="multipart/form-data" id="groupForm">
+    <input type="hidden" name="assignments" id="assignments" value="@string.Join(",", Model.Assignments.Select(a => $"{a.Key}:{a.Value}"))" />
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="h6 fw-bold mb-0">1. Soruları seçin</h2>
+                    <span class="small text-muted" id="selectionInfo" aria-live="polite"></span>
+                </div>
+                <div class="card-body">
+                    <div class="question-grid" id="questionGrid">
+                        @for (var q = 1; q <= count; q++)
+                        {
+                            <button type="button" class="question-chip" data-question="@q" aria-pressed="false">
+                                <span class="question-no">@q</span>
+                                <span class="question-key">@(q <= Model.Key.Length ? Model.Key[q - 1] : ' ')</span>
+                                <span class="question-topic"></span>
+                            </button>
+                        }
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="selectUngrouped">Grupsuzları seç</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAll">Tümünü seç</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="selectNone">Seçimi temizle</button>
+                    </div>
+                    <div class="input-group input-group-sm mt-2 range-input">
+                        <label class="input-group-text" for="rangeText">Aralık</label>
+                        <input type="text" class="form-control" id="rangeText" placeholder="1-10, 15" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary" id="selectRange">Seç</button>
+                    </div>
+                    <div class="form-text">Art arda sorular için <span class="d-none d-md-inline">ilkine basın, Shift tuşuyla sonuncusuna basın veya</span> aralık yazın.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">2. Konuya bağlayın</h2></div>
+                @if (Model.Topics.Count == 0)
+                {
+                    <div class="card-body text-muted">Bu derste henüz konu yok. Aşağıdan konuları yükleyin.</div>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush" id="topicList">
+                        @for (var i = 0; i < Model.Topics.Count; i++)
+                        {
+                            <button type="button" class="list-group-item list-group-item-action topic-row" data-topic="@Model.Topics[i].Id" data-no="@(i + 1)">
+                                <span class="topic-tag" data-slot="@(i < 8 ? i + 1 : 0)">K@(i + 1)</span>
+                                <span class="flex-grow-1">
+                                    <span class="topic-name">@Model.Topics[i].Name</span>
+                                    <span class="topic-questions small text-muted"></span>
+                                </span>
+                            </button>
+                        }
+                        <button type="button" class="list-group-item list-group-item-action topic-row text-muted" data-topic="">
+                            <span class="topic-tag" data-slot="none">×</span><span>Seçilenleri gruptan çıkar</span>
+                        </button>
+                    </div>
+                }
+                <div class="card-footer bg-white d-flex align-items-center gap-3">
+                    <button type="submit" class="btn btn-primary">Grupları Kaydet</button>
+                    <span class="small text-muted" id="saveState"></span>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Konu yükleyin</h2></div>
+                <div class="card-body">
+                    <partial name="_TopicInputs" />
+                    <div class="form-text mb-3">
+                        Soru numaralarını da yazarsanız gruplar kendiliğinden oluşur: <code>Türev: 1-10</code>. Excel'de iki sütun kullanın: Soru ve Konu.
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Konuları Yükle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/question-groups.js" asp-append-version="true"></script>
+}

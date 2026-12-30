@@ -1,0 +1,111 @@
+@model Exam
+@{
+    var freeform = Model.SheetType == SheetType.SerbestKagit;
+    var template = Model.SheetType == SheetType.KayitliSablon;
+    var map = freeform ? OptikSinav.BLL.Freeform.FreeformService.MapOf(Model) : null;
+    var pageCount = map?.PageCount ?? 1;
+    var noCode = map is { FromCamera: true }; // karekodsuz: sayfalar seçildikleri sıraya göre kâğıtlara ayrılır
+    var grouping = noCode ? (pageCount > 1 ? "sequence" : "") : freeform ? "code" : "";
+    ViewData["Title"] = "Toplu Okut";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Exams" asp-action="Details" asp-route-id="@Model.Id">@Model.Course.Code · @Model.Title</a></li>
+        <li class="breadcrumb-item active">Toplu Okut</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Toplu Okut</h1>
+        <p class="text-muted mb-0">Bütün kâğıtların fotoğraflarını veya tarayıcıdan çıkan PDF'i bir kerede seçin; kâğıtlar sırayla okunup kaydedilir.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Exams" asp-action="ScanPaper" asp-route-id="@Model.Id">Tek Tek Okut</a>
+</div>
+
+<div id="bulk" data-grouping="@grouping" data-pages="@pageCount" data-arrange="@Url.Action("Arrange", new { id = Model.Id })" data-booklets="@(Model.BookletCount > 1 ? string.Concat(Booklets.Letters(Model.BookletCount)) : "")"
+     data-upload="@Url.Action("Upload", new { id = Model.Id })" data-identify="@Url.Action("Identify", new { id = Model.Id })"
+     data-read="@Url.Action("Read", new { id = Model.Id })" data-fix="@Url.Action("Fix", new { id = Model.Id })"
+     data-manual="@Url.Action("ScanPaper", "Exams", new { id = Model.Id, elle = 1 })"
+     data-pending="@System.Text.Json.JsonSerializer.Serialize((List<object>)ViewBag.Pending)">
+    @Html.AntiForgeryToken()
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="upload-panel bulk-drop" id="bulkDrop">
+                <label class="form-label fw-semibold" for="bulkFiles">Fotoğraflar veya PDF</label>
+                <input type="file" class="form-control" id="bulkFiles" multiple accept="image/*,application/pdf,.pdf" />
+                <div class="form-text">
+                    <span class="d-none d-md-inline">Dosyaları buraya sürükleyip bırakabilirsiniz. </span>
+                    @if (grouping == "sequence")
+                    {
+                        <span>Her öğrencinin @pageCount sayfası <strong>art arda ve sayfa sırasıyla</strong> çekilmiş veya taranmış olmalı. Fotoğraflar dosya adına göre sıralanır; eksik veya karışık kâğıt okunmaz, size bildirilir.</span>
+                    }
+                    else if (noCode)
+                    {
+                        <span>Her fotoğrafta veya PDF sayfasında <strong>bir kâğıt</strong> olmalı ve kâğıdın tamamı görünmeli.</span>
+                    }
+                    else if (freeform)
+                    {
+                        <span>Her kâğıdın <strong>bütün sayfaları (@pageCount)</strong> seçimde olmalı; sıraları önemli değil, sayfalar QR koddan tanınıp kâğıtlara ayrılır.</span>
+                    }
+                    else if (template)
+                    {
+                        <span>Her fotoğrafta veya PDF sayfasında <strong>bir kâğıt</strong> olmalı ve kâğıdın tamamı görünmeli.</span>
+                    }
+                    else if (Model.SheetType == SheetType.WordKagidi)
+                    {
+                        <span>Her öğrencinin <strong>yalnızca ilk sayfasını</strong> seçin; dört köşedeki siyah kareler görünmeli. Soruların devam ettiği sayfalar okutulmaz.</span>
+                    }
+                    else
+                    {
+                        <span>Her fotoğrafta veya PDF sayfasında <strong>bir kâğıt</strong> olmalı; dört köşedeki siyah kareler görünmeli.</span>
+                    }
+                    Tarayıcıda 200-300 dpi ve JPEG yeterlidir.
+                </div>
+                @if (grouping == "sequence")
+                {
+                    <div class="form-check mt-2">
+                        <input type="checkbox" class="form-check-input" id="bulkReversed" />
+                        <label class="form-check-label" for="bulkReversed">Tarayıcı sayfaları ters sırada verdi (son sayfa önde)</label>
+                    </div>
+                }
+            </div>
+            <div class="scan-hint mt-3">
+                @(noCode ? "Bu kâğıtlarda karekod olmadığı için her kâğıdın numarasını, aşağıda çıkan satırda el yazısına bakarak yazarsınız. " : "")Numarası sistemde kayıtlı öğrencinin adı kendiliğinden gelir. İlk kez okutulan öğrencinin adını, aşağıda çıkan satırda el yazısına bakarak yazarsınız.
+                Aynı dosyayı yanlışlıkla yeniden seçerseniz kâğıt ikinci kez kaydedilmez.
+            </div>
+        </div>
+    </div>
+
+    <div id="bulkWork" class="d-none">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+                    <strong id="bulkState" aria-live="polite"></strong>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="bulkStop">Durdur</button>
+                </div>
+                <div class="progress" style="height:10px" role="progressbar" aria-label="Okuma ilerlemesi" aria-valuemin="0" aria-valuemax="100" id="bulkProgress">
+                    <div class="progress-bar" style="width:0"></div>
+                </div>
+                <div class="bulk-counts mt-3">
+                    <span><strong id="countOk">0</strong> puanlandı</span>
+                    <span><strong id="countReview">0</strong> bilgi bekliyor</span>
+                    <span><strong id="countFailed">0</strong> okunamadı</span>
+                    <span><strong id="countSkipped">0</strong> atlandı</span>
+                    <label class="ms-auto form-check mb-0"><input type="checkbox" class="form-check-input" id="bulkFilter" /> Yalnızca ilgilenilecekleri göster</label>
+                </div>
+            </div>
+        </div>
+        <ul class="list-unstyled bulk-list" id="bulkList"></ul>
+        <div class="d-flex flex-wrap gap-2 mt-3 d-none" id="bulkDone">
+            <a class="btn btn-primary" asp-controller="Exams" asp-action="Details" asp-route-id="@Model.Id">Sınav Sayfasına Dön</a>
+            <a class="btn btn-outline-primary" asp-controller="Exams" asp-action="Review">Kontrol Kuyruğu</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/bulk-scan.js" asp-append-version="true"></script>
+}

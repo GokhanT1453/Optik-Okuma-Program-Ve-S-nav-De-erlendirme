@@ -1,0 +1,80 @@
+@model PaperComparison
+@{
+    var e = Model.Exam;
+    var p = Model.Pair;
+    ViewData["Title"] = "Kâğıt Karşılaştırma";
+    char At(string s, int i) => i < s.Length ? s[i] : ' ';
+    string Show(char c) => c is >= 'A' and <= 'E' ? c.ToString() : c == '*' ? "*" : "–";
+}
+
+<nav aria-label="breadcrumb" class="no-print">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Exam" asp-route-id="@e.Id">Rapor · @e.Course.Code</a></li>
+        <li class="breadcrumb-item"><a asp-action="Similarity" asp-route-id="@e.Id">Kopya Kontrolü</a></li>
+        <li class="breadcrumb-item active">Karşılaştırma</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@Model.A.StudentName ve @Model.B.StudentName</h1>
+        <p class="text-muted mb-0"><partial name="_SimilarityLevel" model="p.Level" /> @e.Title@(e.BookletCount > 1 ? $" · {Model.A.Booklet} kitapçığı" : "")</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Yazdır / PDF</button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Aynı yanlış</span><span class="stat-value">@p.SameWrong</span><span class="small text-muted">ikisinin de yanlış yaptığı @p.BothWrong sorudan</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Aynı cevap</span><span class="stat-value">@p.Same / @p.Compared</span><span class="small text-muted">bağımsız çalışsalardı beklenen @p.ExpectedSame.ToString("0.#")</span></div></div>
+    <div class="col-12 col-md-6"><div class="stat-card"><span class="stat-label">Tesadüfen beklenen çift</span><span class="stat-value"><partial name="_FalseAlarms" model="p.FalseAlarms" /></span><span class="small text-muted">Kimse kopya çekmeseydi bu sınıfta en az bu kadar benzer çift sayısı</span></div></div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Soru soru cevaplar</h2></div>
+    <div class="card-body">
+        <div class="compare-legend small">
+            <span><span class="legend-swatch is-same-wrong"></span> Aynı yanlış</span>
+            <span><span class="legend-swatch is-right"></span> Aynı doğru</span>
+            <span><span class="legend-swatch"></span> Farklı veya boş</span>
+            @if (Model.Cancelled.Count > 0) { <span><span class="legend-swatch is-cancelled"></span> İptal edilen soru</span> }
+            <span class="text-muted">Her kutuda yukarıdan aşağıya: soru (doğru cevap), @Model.A.StudentName, @Model.B.StudentName</span>
+        </div>
+        <div class="compare-grid">
+            @for (var i = 0; i < Model.Key.Length; i++)
+            {
+                char a = At(Model.A.Answers, i), b = At(Model.B.Answers, i), k = Model.Key[i];
+                var same = a == b && a is >= 'A' and <= 'E';
+                var cancelled = Model.Cancelled.Contains(i + 1);
+                var css = cancelled ? "is-cancelled" : !same ? "" : a == k ? "is-right" : "is-same-wrong";
+                <div class="compare-cell @css" title="@(i + 1). soru, @(cancelled ? "iptal edildi (hesaba katılmadı)" : $"doğru cevap {k}"): @Model.A.StudentName @Show(a), @Model.B.StudentName @Show(b)">
+                    <small>@(i + 1) (@k)</small>
+                    <span>@Show(a)</span>
+                    <span>@Show(b)</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    @foreach (var paper in new[] { Model.A, Model.B })
+    {
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <div><span class="fw-semibold">@paper.StudentName</span> <span class="small text-muted">@paper.StudentNumber · @paper.Score.ToString("0.##") puan</span></div>
+                    <a class="btn btn-sm btn-outline-secondary no-print" asp-controller="Exams" asp-action="EditPaper" asp-route-id="@e.Id" asp-route-paperId="@paper.Id">Kâğıdı Aç</a>
+                </div>
+                @if (paper.ImageId is not null)
+                {
+                    var url = Url.Action("ScanImage", "Exams", new { id = e.Id, imageId = paper.ImageId });
+                    <a href="@url" target="_blank" class="no-print"><img src="@url" class="compare-photo" alt="@paper.StudentName kâğıdının fotoğrafı" loading="lazy" /></a>
+                }
+                else
+                {
+                    <div class="card-body text-muted">Bu kâğıdın fotoğrafı yok (cevaplar elle girilmiş).</div>
+                }
+            </div>
+        </div>
+    }
+</div>

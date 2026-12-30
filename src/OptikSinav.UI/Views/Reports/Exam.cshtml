@@ -1,0 +1,171 @@
+@model ExamReport
+@{
+    var e = Model.Exam;
+    ViewData["Title"] = $"Rapor · {e.Title}";
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+
+    // Sistemde geçme notu tutulmaz: başlangıçta toplam puanın yarısı yazar, kullanıcı değiştirir (report.js).
+    var passMark = e.TotalPoints / 2;
+    var passed = Model.Students.Count(s => s.Score >= passMark);
+    string Share(int count) => (100.0 * count / Model.Students.Count).ToString("0");
+    string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@e.Course.Name · @e.ExamType.GetDisplayName()</h1>
+        <p class="text-muted mb-1">@Model.Students.Count öğrenci, @(e.QuestionCount ?? 0) soru@(Model.HasBooklets ? $" · {e.BookletCount} kitapçık" : "") · @e.ExamDate.ToString("dd.MM.yyyy") · @e.ScoringMethod.GetDisplayName()</p>
+        <p class="text-muted small mb-0">@e.Title · @e.Course.Code · @e.Course.Term</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        @if (canManage)
+        {
+            <a class="btn btn-outline-primary" asp-action="Similarity" asp-route-id="@e.Id">Kopya Kontrolü</a>
+        }
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">Yazdır / PDF</button>
+        <a class="btn btn-primary" asp-action="Excel" asp-route-id="@e.Id">Excel İndir</a>
+    </div>
+</div>
+
+@if (!Model.IsFinal)
+{
+    <div class="alert alert-warning">
+        <strong>Ön izleme:</strong> Bu sınavın sonuçları henüz kesinleşmedi; değerler değişebilir.
+        @if (Model.PendingReview > 0) { <span>Kontrol bekleyen @Model.PendingReview kâğıt rapora dahil değildir.</span> }
+    </div>
+}
+
+@if (Model.Students.Count > 0)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <span class="stat-label">Ortalama</span><span class="stat-value">@Model.Average.ToString("0.##")</span>
+                <span class="stat-note">Medyan @Model.Median.ToString("0.##") · Std. sapma @Model.StdDev.ToString("0.##")</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <span class="stat-label">En yüksek</span><span class="stat-value">@Model.Max.ToString("0.##")</span>
+                <span class="stat-note">En düşük @Model.Min.ToString("0.##")</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <span class="stat-label">Geçen</span><span class="stat-value" id="passedCount">@passed</span>
+                <span class="stat-note">
+                    <span id="passedShare">%@Share(passed)</span> ·
+                    <label for="passMark">Geçme notu</label>
+                    <input type="number" class="pass-input" id="passMark" min="0" max="@Number(e.TotalPoints)" step="any" value="@Number(passMark)"
+                           data-scores="@System.Text.Json.JsonSerializer.Serialize(Model.Students.Select(s => s.Score))" />
+                </span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <span class="stat-label">Kalan</span><span class="stat-value" id="failedCount">@(Model.Students.Count - passed)</span>
+                <span class="stat-note"><span id="failedShare">%@Share(Model.Students.Count - passed)</span></span>
+            </div>
+        </div>
+    </div>
+    <partial name="_ReportCharts" model="Model" />
+}
+<ul class="nav nav-tabs no-print" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStudents" type="button" role="tab">Öğrenci Sonuçları</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabQuestions" type="button" role="tab">Soru Analizi</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabTopics" type="button" role="tab">Konu Analizi</button></li>
+</ul>
+
+<div class="tab-content card mt-3">
+    <div class="tab-pane fade show active" id="tabStudents" role="tabpanel">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th class="text-center">Sıra</th><th>Öğrenci No</th><th>Ad Soyad</th>@if (Model.HasSections) { <th class="text-center">Şube</th> }@if (Model.HasBooklets) { <th class="text-center">Kitapçık</th> }<th class="text-center">Doğru</th><th class="text-center">Yanlış</th><th class="text-center">Boş</th><th class="text-end">Net</th><th class="text-end">Puan</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Students)
+                    {
+                        <tr>
+                            <td class="text-center">@s.Rank</td>
+                            <td>@s.StudentNumber</td>
+                            <td><a asp-action="Student" asp-route-id="@e.Id" asp-route-paperId="@s.PaperId">@s.StudentName</a></td>
+                            @if (Model.HasSections) { <td class="text-center">@s.Section</td> }
+                            @if (Model.HasBooklets) { <td class="text-center">@s.Booklet</td> }
+                            <td class="text-center text-success">@s.Correct</td>
+                            <td class="text-center text-danger">@s.Wrong</td>
+                            <td class="text-center text-muted">@s.Blank</td>
+                            <td class="text-end">@s.Net.ToString("0.##")</td>
+                            <td class="text-end fw-semibold">@s.Score.ToString("0.##")</td>
+                        </tr>
+                    }
+                    @if (Model.Students.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-4">Puanlanmış kâğıt yok.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabQuestions" role="tabpanel">
+        @if (Model.CancelledText.Length > 0)
+        {
+            <div class="p-3 border-bottom"><strong>İptal edilen:</strong> @Model.CancelledText. <span class="text-muted">@e.CancelRule.GetDisplayName()</span></div>
+        }
+        @if (Model.Shared.Count > 0)
+        {
+            <h2 class="h6 fw-bold px-3 pt-3 mb-2">Bütün kitapçıklar birlikte</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th class="text-center">Soru (A)</th><th>Diğer kitapçıklarda</th><th style="min-width:180px">Başarı</th><th class="text-center">D</th><th class="text-center">Y</th><th class="text-center">B</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var q in Model.Shared)
+                        {
+                            <tr class="@(q.IsCancelled ? "text-muted" : "")">
+                                <td class="text-center fw-semibold">@q.Number</td>
+                                <td class="small text-muted">@q.Places</td>
+                                @if (q.IsCancelled)
+                                {
+                                    <td colspan="4">İptal edildi</td>
+                                }
+                                else
+                                {
+                                    <td><partial name="_SuccessBar" model="q.SuccessRate" /></td>
+                                    <td class="text-center text-success">@q.CorrectCount</td>
+                                    <td class="text-center text-danger">@q.WrongCount</td>
+                                    <td class="text-center text-muted">@q.BlankCount</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @foreach (var group in Model.QuestionsByBooklet)
+        {
+            if (Model.HasBooklets)
+            {
+                <h2 class="h6 fw-bold px-3 pt-4 mb-2">@group.Key kitapçığı <span class="text-muted fw-normal">(@Model.Students.Count(s => s.Booklet == group.Key) öğrenci)</span></h2>
+            }
+            <partial name="_QuestionTable" model="(e, (IReadOnlyList<QuestionStat>)group.ToList())" />
+        }
+        <div class="p-3 small text-muted border-top">
+            Başarı oranı %40'ın altındaki sorular, soru kalitesi veya konu öğretimi açısından gözden geçirilmelidir.
+            @if (canManage && Model.HasBooklets && Model.Shared.Count == 0)
+            {
+                <span class="no-print"><a asp-controller="Exams" asp-action="BookletOrder" asp-route-id="@e.Id">Kitapçıkların soru sırasını girerseniz</a> aynı sorunun sonuçları bütün kitapçıklar için birlikte de gösterilir.</span>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabTopics" role="tabpanel">
+        <partial name="_TopicAnalysis" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/report.js" asp-append-version="true"></script>
+}

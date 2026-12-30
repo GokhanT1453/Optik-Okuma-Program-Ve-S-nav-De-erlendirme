@@ -1,0 +1,9 @@
+@model (string Answers, IReadOnlySet<int> Cancelled)
+@* Onaylı cevap anahtarı: iptal edilen sorular üstü çizili gösterilir. *@
+<div class="answer-grid">
+    @for (var i = 0; i < Model.Answers.Length; i++)
+    {
+        var cancelled = Model.Cancelled.Contains(i + 1);
+        <span class="answer-cell @(cancelled ? "is-cancelled" : "")" title="@(i + 1). soru@(cancelled ? ": iptal edildi" : "")"><small>@(i + 1)</small>@Model.Answers[i]</span>
+    }
+</div>

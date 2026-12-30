@@ -1,0 +1,156 @@
+@model Dashboard
+@{
+    ViewData["Title"] = "Panel";
+    var fullName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value;
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+    var canScan = (await AuthService.AuthorizeAsync(User, AppPolicies.Okutma)).Succeeded;
+    var canReport = (await AuthService.AuthorizeAsync(User, AppPolicies.RaporGoruntuleme)).Succeeded;
+    int Count(ExamStatus s) => Model.ExamsByStatus.GetValueOrDefault(s);
+    var stages = Enum.GetValues<ExamStatus>().Where(s => s != ExamStatus.Taslak || Count(s) > 0).ToList();
+    var most = Math.Max(1, stages.Max(Count));
+    var active = Count(ExamStatus.AnahtarBekleniyor) + Count(ExamStatus.AnahtarOnaylandi) + Count(ExamStatus.OkumaDevamEdiyor) + Count(ExamStatus.KontrolBekliyor);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hoş geldiniz, @fullName</h1>
+        <p class="text-muted mb-0">Sınav değerlendirme sürecinizin özeti.</p>
+    </div>
+    @if (canManage && Model.CourseCount > 0)
+    {
+        <a class="btn btn-primary" asp-controller="Exams" asp-action="Create">+ Yeni Sınav</a>
+    }
+</div>
+
+@if (Model.CourseCount == 0)
+{
+    <div class="empty-state">Size henüz ders atanmadı. Dersleri yönetici ekler ve atar; atandığınızda dersleriniz ve sınavlarınız burada görünür.</div>
+    return;
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a class="stat-card" asp-controller="Courses" asp-action="Index">
+            <span class="stat-label">Dersler</span>
+            <span class="stat-value">@Model.CourseCount</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="stat-card" asp-controller="Exams" asp-action="Index">
+            <span class="stat-label">Süren Sınav İşlemleri</span>
+            <span class="stat-value">@active</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="stat-card @(Model.PendingReviewCount > 0 ? "stat-alert" : "")" asp-controller="Exams" asp-action="Review">
+            <span class="stat-label">Kontrol Bekleyen Kâğıt</span>
+            <span class="stat-value">@Model.PendingReviewCount</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="stat-card" asp-controller="Reports" asp-action="Index">
+            <span class="stat-label">Kesinleşen Sınav</span>
+            <span class="stat-value">@Count(ExamStatus.Kesinlesti)</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @if (canReport)
+    {
+        <div class="col-lg-6">
+            <section class="chart-card">
+                <h2 class="chart-title">Kesinleşen son sınavların ortalaması</h2>
+                @if (Model.RecentAverages.Count == 0)
+                {
+                    <p class="text-muted mb-0">Sonuçları kesinleştirdiğiniz sınavların ortalaması burada görünür.</p>
+                }
+                else
+                {
+                    <dl class="bar-rows">
+                        @foreach (var a in Model.RecentAverages)
+                        {
+                            <dt class="bar-name"><a asp-controller="Reports" asp-action="Exam" asp-route-id="@a.ExamId" title="@a.Title">@a.Course</a><small>@a.Type.GetDisplayName() · @a.Date.ToString("dd.MM.yyyy")</small></dt>
+                            <dd class="bar-value"><partial name="_RateMeter" model="(a.Rate, (double?)null)" /></dd>
+                        }
+                    </dl>
+                }
+            </section>
+        </div>
+    }
+    <div class="@(canReport ? "col-lg-6" : "col-12")">
+        <section class="chart-card">
+            <h2 class="chart-title">Sınavlar hangi aşamada?</h2>
+            <dl class="bar-rows">
+                @foreach (var s in stages)
+                {
+                    <dt class="bar-name">@s.GetDisplayName()</dt>
+                    <dd class="bar-value d-flex align-items-center gap-2">
+                        <div class="rate-meter" aria-hidden="true"><div class="rate-fill" style="width:@(100 * Count(s) / most)%"></div></div>
+                        <span class="bar-count">@Count(s)</span>
+                    </dd>
+                }
+            </dl>
+        </section>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Son Sınavlar</h2>
+        @if (canScan)
+        {
+            <a asp-controller="Exams" asp-action="Index" class="small">Tümü →</a>
+        }
+    </div>
+    @if (Model.RecentExams.Count == 0)
+    {
+        <div class="card-body text-center text-muted py-5">
+            Henüz sınav yok.
+            @if (canManage)
+            {
+                <div class="mt-2"><a asp-controller="Exams" asp-action="Create">İlk sınavı oluşturun</a>: size atanan dersi ve sınav türünü seçmeniz yeterli.</div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Ders</th><th>Sınav</th><th>Tarih</th><th>Durum</th><th>Sıradaki Adım</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.RecentExams)
+                    {
+                        var next = e.Status switch
+                        {
+                            ExamStatus.Taslak => "Tanımı tamamla",
+                            ExamStatus.AnahtarBekleniyor => "Cevap anahtarını okut / onayla",
+                            ExamStatus.AnahtarOnaylandi => "Öğrenci kâğıtlarını okut",
+                            ExamStatus.OkumaDevamEdiyor => "Okumaya devam et / bitir",
+                            ExamStatus.KontrolBekliyor => "Kontrol et ve kesinleştir",
+                            _ => "Rapor al"
+                        };
+                        <tr>
+                            <td><span class="fw-semibold">@e.Course.Code</span></td>
+                            <td>
+                                @if (canScan)
+                                {
+                                    <a asp-controller="Exams" asp-action="Details" asp-route-id="@e.Id">@e.Title</a>
+                                }
+                                else
+                                {
+                                    @e.Title
+                                }
+                            </td>
+                            <td>@e.ExamDate.ToString("dd.MM.yyyy")</td>
+                            <td><partial name="_ExamStatusBadge" model="e.Status" /></td>
+                            <td class="text-muted small">@next</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

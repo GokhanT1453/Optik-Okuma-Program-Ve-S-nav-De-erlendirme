@@ -1,0 +1,178 @@
+@model StudentListViewModel
+@{
+    var c = Model.Course;
+    ViewData["Title"] = $"Öğrenciler · {c.Code}";
+    var sections = Model.Students.GroupBy(s => s.Section).ToList();
+    var withoutAccount = Model.Students.Count(s => s.Student.Account is null);
+    var sectionText = sections.Count > 1 || sections.Any(s => s.Key is not null)
+        ? string.Join(", ", sections.Select(s => s.Key is null ? $"şubesiz: {s.Count()}" : $"{s.Key} şubesi: {s.Count()}"))
+        : null;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Courses" asp-action="Index">Dersler</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Courses" asp-action="Details" asp-route-id="@c.Id">@c.Code</a></li>
+        <li class="breadcrumb-item active">Öğrenciler</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Öğrenciler</h1>
+        <p class="text-muted mb-0">@c.Code — @c.Name · @c.Term</p>
+    </div>
+</div>
+
+@if (Model.Import is { } import)
+{
+    <div class="alert @(import.Notes.Count > 0 ? "alert-warning" : "alert-success")" role="alert">
+        <strong>@import.Summary</strong>
+        @if (import.Notes.Count > 0)
+        {
+            <div class="mt-2">Aşağıdakileri kontrol edin:</div>
+            <ul class="mb-0 student-notes">
+                @foreach (var note in import.Notes) { <li>@note</li> }
+            </ul>
+        }
+    </div>
+}
+
+<div class="row g-4 mb-4" id="ekle">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Elle Ekle</h2></div>
+            <form asp-action="Add" asp-route-id="@c.Id" method="post" class="card-body" autocomplete="off">
+                @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div> }
+                <div class="row g-3">
+                    <div class="col-sm-5">
+                        <label class="form-label" for="Number">Öğrenci No</label>
+                        <input class="form-control" id="Number" name="Number" value="@Model.Form.Number" inputmode="numeric" maxlength="30" required />
+                    </div>
+                    <div class="col-sm-7">
+                        <label class="form-label" for="FullName">Ad Soyad</label>
+                        <input class="form-control" id="FullName" name="FullName" value="@Model.Form.FullName" maxlength="100" required />
+                    </div>
+                    <div class="col-sm-5">
+                        <label class="form-label" for="Section">Şube</label>
+                        <input class="form-control" id="Section" name="Section" value="@Model.Form.Section" maxlength="20" list="sectionNames" placeholder="A" />
+                        <datalist id="sectionNames">@foreach (var s in sections.Where(s => s.Key is not null)) { <option value="@s.Key"></option> }</datalist>
+                    </div>
+                    <div class="col-sm-7 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Öğrenciyi Ekle</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Excel'den Yükle</h2></div>
+            <form asp-action="Upload" asp-route-id="@c.Id" method="post" enctype="multipart/form-data" class="card-body">
+                <label class="form-label" for="file">Öğrenci listesi (.xlsx, .csv)</label>
+                <input type="file" class="form-control" id="file" name="file" accept=".xlsx,.csv,.txt" />
+                <div class="form-text mb-3">Sütun başlıkları "Öğrenci No", "Ad Soyad" ve "Şube" olmalı; sırası ve diğer sütunlar önemli değil. <a asp-action="Sample">Boş örnek dosyayı indirin</a>.</div>
+                <details class="mb-3">
+                    <summary class="small">Dosya yerine Excel'den kopyalayıp yapıştır</summary>
+                    <textarea class="form-control mt-2" name="text" rows="4" aria-label="Excel'den kopyalanan liste" placeholder="Öğrenci No&#9;Ad Soyad&#9;Şube"></textarea>
+                </details>
+                <button type="submit" class="btn btn-primary">Listeyi Yükle</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Öğrenci Listesi (@Model.Students.Count)</h2>
+            @if (sectionText is not null) { <div class="small text-muted">@sectionText</div> }
+        </div>
+        @if (withoutAccount > 0)
+        {
+            <form asp-action="OpenAccounts" asp-route-id="@c.Id" method="post" class="m-0"
+                  onsubmit="return confirm('Hesabı olmayan @withoutAccount öğrenciye giriş hesabı açılsın mı? Şifreler yalnızca bir kez gösterilir; yazdırmaya hazır olun.');">
+                <button type="submit" class="btn btn-sm btn-outline-primary">@withoutAccount Öğrenciye Giriş Hesabı Aç</button>
+            </form>
+        }
+    </div>
+    @if (Model.Students.Count == 0)
+    {
+        <div class="card-body text-muted">Listede öğrenci yok. Yukarıdan elle ekleyin veya Excel dosyanızı yükleyin.</div>
+    }
+    else
+    {
+        <div class="card-body border-bottom d-flex flex-wrap gap-2 py-2" id="studentFilter" hidden>
+            <input type="search" class="form-control form-control-sm w-auto flex-grow-1" id="studentSearch" placeholder="Numara veya ad ara" aria-label="Numara veya ad ara" />
+            @if (sections.Count > 1)
+            {
+                <select class="form-select form-select-sm w-auto" id="studentSection" aria-label="Şube">
+                    <option value="">Bütün şubeler</option>
+                    @foreach (var s in sections) { <option value="@(s.Key ?? "-")">@(s.Key is null ? "Şubesiz" : $"{s.Key} şubesi")</option> }
+                </select>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Öğrenci No</th><th>Ad Soyad</th><th class="d-none d-md-table-cell">Şube</th><th class="d-none d-md-table-cell">Giriş Hesabı</th><th></th></tr>
+                </thead>
+                <tbody id="studentRows">
+                    @foreach (var s in Model.Students)
+                    {
+                        var account = s.Student.Account;
+                        var accountText = account is null ? "Yok"
+                            : !account.IsActive ? "Pasif"
+                            : account.LastLoginAt is { } last ? $"Son giriş {last.ToLocalTime():dd.MM.yyyy}"
+                            : "Açıldı, henüz girmedi";
+                        if (account is not null && account.UserName != s.Student.StudentNumber) { accountText += $" · kullanıcı adı: {account.UserName}"; }
+                        <tr data-section="@(s.Section ?? "-")">
+                            <td>@s.Student.StudentNumber</td>
+                            <td>
+                                <div class="fw-semibold student-name">@s.Student.FullName</div>
+                                @* Telefonda şube ve hesap sütunları yerine *@
+                                <div class="d-md-none small text-muted">
+                                    @if (s.Section is not null) { <div>Şube: @s.Section</div> }
+                                    <div>@(account is null ? "Hesabı yok" : accountText)</div>
+                                </div>
+                            </td>
+                            <td class="d-none d-md-table-cell">@(s.Section ?? "—")</td>
+                            <td class="d-none d-md-table-cell small text-muted">@accountText</td>
+                            <td class="text-end text-nowrap">
+                                @if (account is null)
+                                {
+                                    <form asp-action="OpenAccounts" asp-route-id="@c.Id" asp-route-rowId="@s.Id" method="post" class="d-inline">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">Hesap Aç</button>
+                                    </form>
+                                }
+                                else if (account.HasFirstPassword)
+                                {
+                                    <form asp-action="RenewPassword" asp-route-id="@s.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm(this.dataset.ask);" data-ask="@s.Student.FullName için yeni şifre verilsin mi? Eski şifresi geçersiz olur.">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">Yeni Şifre</button>
+                                    </form>
+                                }
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@s.Id">Düzenle</a>
+                                <form asp-action="Remove" asp-route-id="@s.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm(this.dataset.ask);" data-ask="@s.Student.FullName bu dersin listesinden çıkarılsın mı? Sınav sonuçları silinmez.">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Çıkar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body text-muted" id="studentNone" hidden>Aramaya uyan öğrenci yok.</div>
+    }
+</div>
+
+@if (Model.Students.Count > 1)
+{
+    <form asp-action="Clear" asp-route-id="@c.Id" method="post" class="mt-4"
+          onsubmit="return confirm('Listedeki @Model.Students.Count öğrencinin hepsi çıkarılsın mı? Sınav sonuçları silinmez.');">
+        <button class="btn btn-sm btn-outline-danger" type="submit">Listeyi Boşalt</button>
+    </form>
+}
+
+@section Scripts { <script src="~/js/students.js" asp-append-version="true"></script> }

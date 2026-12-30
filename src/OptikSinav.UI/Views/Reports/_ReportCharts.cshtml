@@ -1,0 +1,61 @@
+@model ExamReport
+@{
+    var bands = Model.ScoreBands();
+    var top = Math.Max(1, bands.Max(b => b.Count));
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+    // Konular gruplandıysa konu başarısı, değilse en az doğru yapılan sorular gösterilir.
+    var topics = Model.Topics.Topics.Where(t => t.Class.Questions > 0).OrderByDescending(t => t.Class.Rate).ToList();
+    var hardest = Model.Hardest(5);
+    const int shown = 7;
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <section class="chart-card">
+            <h2 class="chart-title">Puan aralığına göre öğrenci sayısı</h2>
+            <div class="columns columns-plot" role="img" aria-label="@string.Join(", ", bands.Select(b => $"{b.From}-{b.To} puan: {b.Count} öğrenci"))">
+                @foreach (var b in bands)
+                {
+                    <div class="column" title="@b.From-@b.To puan: @b.Count öğrenci (%@((100.0 * b.Count / Model.Students.Count).ToString("0")))">
+                        <span>@b.Count</span>
+                        <div class="column-bar" style="--share:@(100 * b.Count / top)"></div>
+                    </div>
+                }
+            </div>
+            <div class="columns columns-labels" aria-hidden="true">
+                @foreach (var b in bands) { <span>@b.From-@b.To</span> }
+            </div>
+        </section>
+    </div>
+    <div class="col-md-6">
+        <section class="chart-card">
+            @if (topics.Count > 0)
+            {
+                <h2 class="chart-title">Konulara göre sınıf başarısı</h2>
+                <dl class="bar-rows">
+                    @foreach (var t in topics.Take(shown))
+                    {
+                        <dt class="bar-name">@t.Name</dt>
+                        <dd class="bar-value"><partial name="_RateMeter" model="(t.Class.Rate, (double?)null)" /></dd>
+                    }
+                </dl>
+                @if (topics.Count > shown) { <p class="chart-foot">@(topics.Count - shown) konu daha var; hepsi aşağıdaki Konu Analizi sekmesinde.</p> }
+            }
+            else
+            {
+                <h2 class="chart-title">En çok zorlanılan sorular</h2>
+                <dl class="bar-rows">
+                    @foreach (var (name, rate) in hardest)
+                    {
+                        <dt class="bar-name">@name</dt>
+                        <dd class="bar-value"><partial name="_RateMeter" model="(rate, (double?)null)" /></dd>
+                    }
+                </dl>
+                <p class="chart-foot">
+                    Çubuk, soruyu doğru yapanların yüzdesidir.
+                    @if (canManage) { <a class="no-print" asp-controller="Topics" asp-action="Exam" asp-route-id="@Model.Exam.Id">Soruları konulara gruplarsanız</a> <span class="no-print">burada konu başarısı görünür.</span> }
+                </p>
+            }
+        </section>
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model (double Rate, double? Reference)
+@* Başarı yüzdesi çubuğu; Reference verilirse (sınıf ortalaması) çubuğun üzerinde işaretlenir. *@
+@{
+    string Css(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="d-flex align-items-center gap-2">
+    <div class="rate-meter" role="img" aria-label="Başarı yüzde @Model.Rate.ToString("0.#")@(Model.Reference is { } r ? $", sınıf ortalaması yüzde {r:0.#}" : "")">
+        <div class="rate-fill" style="width:@Css(Model.Rate)%"></div>
+        @if (Model.Reference is { } reference) { <div class="rate-reference" style="left:@Css(reference)%" title="Sınıf: %@reference.ToString("0.#")"></div> }
+    </div>
+    <span class="small text-nowrap rate-value">%@Model.Rate.ToString("0.#")</span>
+</div>

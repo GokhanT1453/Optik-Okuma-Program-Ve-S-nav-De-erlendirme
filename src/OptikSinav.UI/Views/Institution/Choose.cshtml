@@ -1,0 +1,51 @@
+@model InstitutionChoiceViewModel
+@using OptikSinav.Helpers
+@{
+    ViewData["Title"] = "Kurum Seçimi";
+    ViewData["OnlyThisPage"] = true; // kurum seçilmeden diğer sayfalar açılmaz; menüde gösterilmez
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        @if (Model.Requested is { } requested)
+        {
+            <h1 class="h3 fw-bold mb-3">Onay bekleniyor</h1>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <p><strong>@requested</strong> kurumunun yöneticisi var. Katılma isteğiniz ona iletildi; panelinde onayladığında kurumun kullanıcılarını ve derslerini görürsünüz.</p>
+                    <p class="text-muted">Yanlış kurumu seçtiyseniz isteği geri alıp yeniden seçin.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary" asp-action="Index">Onaylandı mı, bak</a>
+                        <form asp-action="CancelRequest" method="post" class="m-0">
+                            <button type="submit" class="btn btn-outline-secondary">İsteği Geri Al</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <h1 class="h3 fw-bold mb-1">Kurumunuzu seçin</h1>
+            <p class="text-muted">Bunu yalnızca bir kez yaparsınız. Sonra yalnızca bu kurumun kullanıcılarını ve derslerini görürsünüz; ders eklerken üniversite yeniden sorulmaz.</p>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <form asp-action="Choose" method="post" onsubmit="return !this.name.value || confirm(this.name.value + ' yöneticisi olarak devam edilsin mi? Kuruma ders veya kullanıcı eklendikten sonra değiştirilemez.');">
+                        <label for="name" class="form-label">Kurum</label>
+                        <select id="name" name="name" class="form-select" data-combo data-allow-new data-placeholder="Üniversite arayın…">
+                            <option value=""></option>
+                            <partial name="_ChoiceOptions" model='new ChoiceList(null, [new("Sistemde kayıtlı kurumlar", Model.Registered), new("Tüm üniversiteler", AcademicCatalog.Universities)])' />
+                        </select>
+                        <div class="form-text">Listede yoksa adını yazıp "ekle" satırını seçin. Kurumun başka bir yöneticisi varsa onun onayı istenir.</div>
+                        <div class="d-flex justify-content-end mt-4">
+                            <button type="submit" class="btn btn-primary">Bu Kurumla Devam Et</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/combo.js" asp-append-version="true"></script>
+}

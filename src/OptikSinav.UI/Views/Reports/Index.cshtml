@@ -1,0 +1,43 @@
+@model List<Exam>
+@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Raporlar</h1>
+        <p class="text-muted mb-0">Öğrenci bazlı ve soru bazlı sınav raporları. Kesinleşmemiş sınavlar ön izleme olarak işaretlenir.</p>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">Raporlanabilecek sınav yok. Raporlar, öğrenci kâğıtları okutulmaya başlandıktan sonra oluşur.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Ders</th><th>Sınav</th><th>Tarih</th><th>Durum</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td><span class="fw-semibold">@e.Course.Code</span> <span class="text-muted small">@e.Course.Term</span></td>
+                            <td>@e.Title</td>
+                            <td>@e.ExamDate.ToString("dd.MM.yyyy")</td>
+                            <td><partial name="_ExamStatusBadge" model="e.Status" /></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Exam" asp-route-id="@e.Id">Rapor</a>
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Excel" asp-route-id="@e.Id">Excel</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

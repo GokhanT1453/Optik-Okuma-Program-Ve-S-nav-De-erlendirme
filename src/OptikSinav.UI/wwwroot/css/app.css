@@ -1,0 +1,152 @@
+/* =====================================================================
+   Girişten sonraki sayfaların düzeni: soldaki simge menüsü, renkler, grafikler.
+   Bootstrap ve site.css'ten sonra yüklenir. Kurallar .app altındadır; giriş sayfasını etkilemez.
+   ===================================================================== */
+.app {
+  --navy: #1d3a8a;
+  --navy-dark: #162e70;
+  --chart: #257de0;
+  --chart-track: #e3eefc;
+  --text-soft: #56627a;
+  --rail: 64px;
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-link-hover-color-rgb: 29, 58, 138;
+  display: flex;
+  min-height: 100vh;
+  margin: 0;
+}
+.app .btn-primary {
+  --bs-btn-bg: var(--navy); --bs-btn-border-color: var(--navy); --bs-btn-hover-bg: var(--navy-dark); --bs-btn-hover-border-color: var(--navy-dark);
+  --bs-btn-active-bg: var(--navy-dark); --bs-btn-active-border-color: var(--navy-dark); --bs-btn-disabled-bg: var(--navy); --bs-btn-disabled-border-color: var(--navy);
+}
+.app .btn-outline-primary {
+  --bs-btn-color: var(--navy); --bs-btn-border-color: #a9bbe6; --bs-btn-bg: #fff; --bs-btn-hover-bg: var(--navy); --bs-btn-hover-border-color: var(--navy);
+  --bs-btn-active-bg: var(--navy-dark); --bs-btn-active-border-color: var(--navy-dark);
+}
+.app .card.shadow-sm { box-shadow: none !important; }
+.app .card .table > :not(caption) > * > :first-child { padding-left: 1rem; }
+.app .card .table > :not(caption) > * > :last-child { padding-right: 1rem; }
+.app .card > .table-responsive:first-child, .app .tab-content { border-radius: 12px; overflow-y: hidden; }
+
+.app-main { flex: 1 1 auto; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.app-main > main { flex: 1 0 auto; outline: 0; }
+.app-footer { padding: 1rem; text-align: center; font-size: .8rem; color: var(--text-soft); }
+.skip-link { position: absolute; left: -999px; top: 0; z-index: 1100; padding: .5rem 1rem; background: #fff; border-radius: 0 0 8px 0; }
+.skip-link:focus { left: 0; }
+.icon { flex: 0 0 22px; width: 22px; height: 22px; }
+.pass-input { width: 4.2rem; padding: .1rem .35rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .85rem; }
+
+/* ---------------- Simge menüsü ---------------- */
+.rail-inner { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 12px 0; overflow: hidden auto; background: #fff; border-right: 1px solid var(--line); }
+.rail-brand { display: flex; align-items: center; gap: .8rem; margin: 0 12px 12px; color: #12245a; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.rail-logo { flex: 0 0 40px; display: grid; place-items: center; height: 40px; border-radius: 10px; color: #fff; background: var(--navy); }
+.rail-link {
+  flex: 0 0 auto; display: flex; align-items: center; gap: .9rem; height: 44px; margin: 0 10px; padding: 0 11px; overflow: hidden;
+  border: 0; border-radius: 10px; background: none; color: #475569; text-align: left; text-decoration: none; white-space: nowrap;
+}
+.rail-link:hover { background: #eaf0fc; color: var(--navy); }
+.rail-link.active { background: var(--navy); color: #fff; font-weight: 600; }
+.rail-link:focus-visible, .rail-brand:focus-visible, .rail-user:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.rail-inner form .rail-link { width: calc(100% - 20px); }
+.rail-user { flex: 0 0 auto; display: flex; align-items: center; gap: .8rem; margin: auto 4px 4px; padding: 7px 0; border-radius: 10px; text-decoration: none; white-space: nowrap; }
+.rail-user:hover { background: #eaf0fc; }
+.rail-user.active { background: #dfe9fd; }
+.rail-user.active .rail-avatar { background: var(--navy); color: #fff; }
+.rail-me { flex: 0 0 55px; display: grid; justify-items: center; gap: 3px; }
+.rail-me-text { font-size: .72rem; font-weight: 600; line-height: 1.2; color: var(--navy); } /* menü kapalıyken de okunur */
+.account-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.account-avatar { flex: 0 0 60px; display: grid; place-items: center; height: 60px; border-radius: 50%; background: #dfe9fd; color: #12245a; font-size: 1.2rem; font-weight: 700; }
+.rail-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #dfe9fd; color: #12245a; font-size: .8rem; font-weight: 700; }
+.rail-name, .rail-role { display: block; line-height: 1.3; }
+.rail-name { font-size: .87rem; font-weight: 600; color: #0f172a; }
+.rail-role { font-size: .76rem; color: var(--text-soft); }
+
+@media (min-width: 992px) {
+  .app-rail { flex: 0 0 var(--rail); }
+  .rail-inner { position: fixed; inset: 0 auto 0 0; z-index: 1030; width: var(--rail); overflow-x: hidden; scrollbar-width: none; transition: width .18s ease .1s, box-shadow .18s ease .1s; }
+  .rail-label { opacity: 0; transition: opacity .15s ease .1s; }
+  /* Fare üzerine gelince veya klavyeyle gezinirken yazılar da görünür; sayfa kaymaz, menü üstüne açılır. */
+  .rail-inner:hover { width: 236px; box-shadow: 8px 0 28px -12px rgba(15, 23, 42, .28); }
+  .rail-inner:has(:focus-visible) { width: 236px; box-shadow: 8px 0 28px -12px rgba(15, 23, 42, .28); }
+  .rail-inner:hover .rail-label { opacity: 1; }
+  .rail-inner:has(:focus-visible) .rail-label { opacity: 1; }
+}
+@media (max-width: 991.98px) {
+  .app { flex-direction: column; }
+  .app-main { min-height: 0; }
+  .app-rail { --bs-offcanvas-width: 264px; }
+  .rail-close { position: absolute; top: 24px; right: 16px; }
+  .pass-input { width: 5rem; font-size: 16px; } /* daha küçük yazıda iPhone kutuya dokununca sayfayı büyütür */
+  .app-top { position: sticky; top: 0; z-index: 1020; display: flex; align-items: center; justify-content: space-between; padding: .55rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+  .app-top-brand { display: flex; align-items: center; gap: .6rem; color: #12245a; font-weight: 700; text-decoration: none; }
+  .app-top-menu { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -.5rem; border: 0; border-radius: 10px; background: none; color: #12245a; }
+}
+@media (prefers-reduced-motion: reduce) { .rail-inner, .rail-label { transition: none; } }
+
+/* Telefonda tablo yana kayar; satırın düğmesi (Düzelt, Aç, Rapor…) kaydırmadan da görünür */
+@media (max-width: 767.98px) {
+  .app .workflow-stepper { padding-top: 6px; }
+  .app .workflow-stepper .step { flex: 1 1 0; min-width: 0; font-size: .64rem; line-height: 1.25; padding: 0 2px; }
+  .app .table-responsive > .table { font-size: .9rem; }
+  .app .table-responsive > .table > tbody > tr > td:last-child:has(> .btn, > form) { position: sticky; right: 0; background: #fff; box-shadow: -10px 0 10px -10px rgba(18, 36, 90, .35); }
+}
+
+/* Android uygulamasının içinde: menü uygulamanın kendisindedir, sayfa kenarları daralır */
+.in-phone-app .app-main > main { padding-top: 1rem !important; }
+.in-phone-app .app-footer { display: none; }
+
+/* ---------------- Sınav durumu ---------------- */
+.status-badge { display: inline-block; padding: .18rem .6rem; border-radius: 8px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.status-Taslak { background: #edf0f5; color: #475569; }
+.status-AnahtarBekleniyor { background: #fdf0d2; color: #6b4700; }
+.status-AnahtarOnaylandi { background: #dff3f8; color: #0b4a5c; }
+.status-OkumaDevamEdiyor { background: #e1ecfd; color: #0c447c; }
+.status-KontrolBekliyor { background: #fde4d3; color: #83360a; }
+.status-Kesinlesti { background: #e3f5e5; color: #05590f; }
+
+/* ---------------- Sayılar ve grafikler ---------------- */
+.stat-note { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: auto; padding-top: .35rem; font-size: .82rem; color: var(--text-soft); }
+.chart-card { height: 100%; padding: 1.1rem 1.25rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.chart-title { margin: 0 0 1rem; font-size: .95rem; font-weight: 700; }
+.chart-foot { margin: .9rem 0 0; font-size: .82rem; color: var(--text-soft); }
+
+.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
+.columns-plot { height: 180px; border-bottom: 1px solid #b9c7df; }
+.column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-weight: 600; font-variant-numeric: tabular-nums; }
+.column-bar { width: 100%; max-width: 60px; height: calc((100% - 1.6rem) * var(--share) / 100); border-radius: 4px 4px 0 0; background: var(--chart); }
+.column:hover .column-bar { background: #1b64be; }
+.columns-labels { padding-top: .35rem; text-align: center; font-size: .8rem; color: var(--text-soft); }
+
+.bar-rows { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .7rem 1rem; align-items: center; margin: 0; }
+.bar-name { min-width: 0; font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; }
+.bar-name small { display: block; font-weight: 400; color: var(--text-soft); }
+.bar-value { margin: 0; }
+.bar-count { width: 3.2rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+
+.app .nav-tabs { gap: 1.25rem; border-bottom: 1px solid var(--line); }
+.app .nav-tabs .nav-link { padding: .6rem 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-soft); }
+.app .nav-tabs .nav-link:hover { color: var(--navy); }
+.app .nav-tabs .nav-link.active { border-bottom-color: var(--brand-500); color: var(--navy); font-weight: 600; }
+
+.course-picks { max-height: 19rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.course-pick { display: flex; gap: .7rem; padding: .6rem .8rem; cursor: pointer; }
+.course-pick + .course-pick { border-top: 1px solid var(--line); }
+.course-pick:hover { background: #f4f7fe; }
+.course-pick:has(:checked) { background: #eaf0fc; }
+.course-pick input { flex: 0 0 auto; margin-top: .25rem; }
+.course-pick small { display: block; color: var(--text-soft); }
+.student-notes { max-height: 16rem; overflow-y: auto; }
+@media (max-width: 767.98px) { #studentRows > tr > td:last-child > * { display: block !important; width: 100%; } #studentRows > tr > td:last-child .btn { width: 100%; margin-bottom: .25rem; } }
+.password-list code { font-size: 1.05rem; color: inherit; }
+
+/* Oturum uyarısı (_SessionWarning) */
+.session-warning { width: min(27rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 16px; color: inherit; box-shadow: 0 24px 70px -20px rgba(18, 36, 90, .55); }
+.session-warning::backdrop { background: rgba(15, 23, 42, .5); }
+.session-countdown { margin-bottom: 1.25rem; font-size: 1.1rem; }
+.session-countdown strong { font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--navy); }
+@media print {
+  .app { display: block; }
+  .chart-card, .stat-card { break-inside: avoid; }
+  .column-bar, .status-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pass-input { width: 3rem; border: 0; padding: 0; font-size: inherit; }
+}

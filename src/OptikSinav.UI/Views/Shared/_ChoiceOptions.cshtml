@@ -1,0 +1,19 @@
+@model ChoiceList
+@{
+    // Arama kutusunun (combo.js) seçenekleri. Bir ad yalnızca ilk geçtiği başlıkta görünür; listede olmayan kayıtlı ad da seçili kalır.
+    var seen = new HashSet<string>(StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true));
+}
+@if (!string.IsNullOrEmpty(Model.Selected) && seen.Add(Model.Selected))
+{
+    <option value="@Model.Selected" selected>@Model.Selected</option>
+}
+@foreach (var group in Model.Groups)
+{
+    var names = group.Names.Where(seen.Add).ToList();
+    if (names.Count > 0)
+    {
+        <optgroup label="@group.Label">
+            @foreach (var name in names) { <option value="@name">@name</option> }
+        </optgroup>
+    }
+}

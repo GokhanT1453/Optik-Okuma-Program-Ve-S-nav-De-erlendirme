@@ -1,0 +1,86 @@
+@model MailSettingsViewModel
+@{
+    ViewData["Title"] = "E-posta Ayarları";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 fw-bold mb-1">E-posta Ayarları</h1>
+        <p class="text-muted">Şifresini unutan kullanıcıya yenileme bağlantısı bu hesaptan gönderilir. Sayfa yalnızca programın çalıştığı bilgisayarda açılır.</p>
+
+        @if (Model.PickupFolder is { } folder)
+        {
+            <div class="alert alert-info">
+                <strong>Bu bir deneme kurulumudur, e-posta gerçekten gönderilmez.</strong> Her e-posta şu klasöre metin dosyası olarak yazılır; aşağıdaki ayarlar kullanılmaz.
+                <span class="d-block mt-1 text-break">@folder</span>
+            </div>
+        }
+        else if (!Model.IsSaved)
+        {
+            <div class="alert alert-warning">Henüz ayarlanmadı. Şifresini unutan kullanıcıya şimdilik yalnızca siz, Kullanıcılar sayfasından geçici şifre verebilirsiniz.</div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Index" method="post" autocomplete="off">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Host" class="form-label"></label>
+                            <input asp-for="Host" class="form-control" autocapitalize="none" spellcheck="false" />
+                            <span asp-validation-for="Host" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Port" class="form-label"></label>
+                            <input asp-for="Port" class="form-control" />
+                            <span asp-validation-for="Port" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Account" class="form-label"></label>
+                            <input asp-for="Account" class="form-control" autocapitalize="none" />
+                            <span asp-validation-for="Account" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <div class="form-text">@(Model.IsSaved ? "Kayıtlı. Değiştirmeyecekseniz boş bırakın." : "Şifrelenerek saklanır, bir daha gösterilmez.")</div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="SiteAddress" class="form-label"></label>
+                            <input asp-for="SiteAddress" class="form-control" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="https://optik.ornek.edu.tr" />
+                            <div class="form-text">Kullanıcıların siteye girdiği, https ile başlayan adres. E-postadaki bağlantı bununla başlar.</div>
+                            <span asp-validation-for="SiteAddress" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" asp-controller="Users" asp-action="Index">Kullanıcılara Dön</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.IsSaved || Model.PickupFolder is not null)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <form asp-action="Test" method="post"><button type="submit" class="btn btn-outline-primary">Kendime Deneme E-postası Gönder</button></form>
+                @if (Model.IsSaved)
+                {
+                    <form asp-action="Remove" method="post" onsubmit="return confirm('E-posta ayarları silinsin mi? Şifre yenileme bağlantısı gönderilemez.')"><button type="submit" class="btn btn-outline-danger">Ayarları Sil</button></form>
+                }
+            </div>
+        }
+
+        <h2 class="h6 fw-bold mt-4">Gmail kullanıyorsanız</h2>
+        <ol class="small text-muted">
+            <li>Google hesabınızda <strong>Güvenlik</strong> bölümünden <strong>2 Adımlı Doğrulama</strong>'yı açın.</li>
+            <li><strong>Uygulama şifreleri</strong> sayfasında yeni bir şifre oluşturun; Google 16 harflik bir şifre gösterir.</li>
+            <li>Yukarıya Gmail adresinizi ve bu 16 harfi yazın. Kendi Gmail şifreniz burada çalışmaz, yazmayın.</li>
+        </ol>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

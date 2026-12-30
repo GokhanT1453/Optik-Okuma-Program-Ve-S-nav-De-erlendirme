@@ -1,0 +1,167 @@
+@model ExamFormViewModel
+@{
+    var isEdit = Model.Id is not null;
+    ViewData["Title"] = isEdit ? "Sınavı Düzenle" : "Yeni Sınav";
+    var courses = (List<CourseListItem>)ViewBag.Courses;
+}
+
+@if (courses.Count == 0)
+{
+    <h1 class="h3 fw-bold mb-3">@ViewData["Title"]</h1>
+    <div class="empty-state">Size atanmış ders yok. Sınav hazırlayabilmeniz için yöneticinizin size bir ders ataması gerekir.</div>
+    return;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 fw-bold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted">Sınav adını yazmanız gerekmez; seçimlerinizden oluşturulur. Soru sayısı da ilk okutulan kâğıt olan <strong>cevap anahtarından</strong> belirlenir.</p>
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="CourseId" class="form-label"></label>
+                            <select asp-for="CourseId" class="form-select" data-combo data-placeholder="Ders arayın…" disabled="@isEdit">
+                                <option value=""></option>
+                                @foreach (var department in courses.GroupBy(c => c.DepartmentText).OrderBy(g => g.Key is null).ThenBy(g => g.Key))
+                                {
+                                    <optgroup label="@(department.Key ?? "Bölümü girilmemiş dersler")">
+                                        @foreach (var c in department)
+                                        {
+                                            <option value="@c.Id" data-no-department="@(c.DepartmentText is null ? "1" : "")" selected="@(c.Id == Model.CourseId)">@c.Name (@c.Code, @c.Term)</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            @if (isEdit) { <input type="hidden" name="CourseId" value="@Model.CourseId" /> }
+                            else { <div class="form-text">Yalnızca size atanan dersler görünür. Eksik bir ders varsa yöneticinizden atamasını isteyin.</div> }
+                            <div class="form-text d-none" id="courseHint">Bu dersin bölümü girilmemiş; sınav adında yer almaz. Yöneticiniz dersi düzenleyerek ekleyebilir.</div>
+                            <span asp-validation-for="CourseId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="ExamType" class="form-label"></label>
+                            <select asp-for="ExamType" class="form-select" asp-items="Html.GetEnumSelectList<ExamType>()"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Sequence" class="form-label"></label>
+                            <select asp-for="Sequence" class="form-select">
+                                <option value="">Tek sınav</option>
+                                @for (var i = 1; i <= 10; i++) { <option value="@i">@i.</option> }
+                            </select>
+                            <span asp-validation-for="Sequence" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TitleNote" class="form-label"></label>
+                            <input asp-for="TitleNote" class="form-control" placeholder="1. Öğretim" list="noteOptions" autocomplete="off" />
+                            <datalist id="noteOptions">
+                                <option value="1. Öğretim"></option>
+                                <option value="2. Öğretim"></option>
+                                <option value="A Şubesi"></option>
+                                <option value="B Şubesi"></option>
+                            </datalist>
+                            <span asp-validation-for="TitleNote" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="title-preview">
+                                <div class="small text-muted">Sınav adı</div>
+                                <div class="fw-semibold" id="titlePreview" data-url="@Url.Action("PreviewTitle", "Exams")" aria-live="polite">@Model.CurrentTitle</div>
+                                @if (isEdit && Model.CurrentTitle != Model.NewTitle)
+                                {
+                                    <div class="small text-muted mt-1">Şimdiki ad: @Model.CurrentTitle. Kaydedince yukarıdaki ad kullanılır.</div>
+                                }
+                            </div>
+                            <span asp-validation-for="CurrentTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="ExamDate" class="form-label"></label>
+                            <input asp-for="ExamDate" class="form-control" />
+                            <span asp-validation-for="ExamDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4" id="optionCountGroup">
+                            <label asp-for="OptionCount" class="form-label"></label>
+                            <select asp-for="OptionCount" class="form-select" disabled="@Model.OptionCountLocked">
+                                <option value="4">4 (A-D)</option>
+                                <option value="5">5 (A-E)</option>
+                            </select>
+                            @if (Model.OptionCountLocked)
+                            {
+                                <input type="hidden" asp-for="OptionCount" />
+                                <div class="form-text">Anahtar okutulduğu için değiştirilemez.</div>
+                            }
+                            <span asp-validation-for="OptionCount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TotalPoints" class="form-label"></label>
+                            <input asp-for="TotalPoints" class="form-control" type="number" min="1" max="1000" step="0.5" />
+                            <span asp-validation-for="TotalPoints" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="SheetType" class="form-label"></label>
+                            <select asp-for="SheetType" class="form-select" asp-items="Html.GetEnumSelectList<SheetType>()" disabled="@Model.OptionCountLocked"></select>
+                            @if (Model.OptionCountLocked) { <input type="hidden" asp-for="SheetType" /> }
+                            <div class="form-text">
+                                <strong>Optik form:</strong> öğrenciler sistemin optik formunu doldurur.
+                                <strong>Serbest sınav kâğıdı:</strong> kendi soru kâğıdınızın boş halini telefonla çekip kaydedersiniz (Word veya PDF gerekmez); öğrenciler şıkları soru kâğıdının üzerinde yuvarlak içine alır.
+                                İsterseniz PDF yükleyip her öğrenciye adıyla, karekodlu kâğıt da basabilirsiniz.
+                                <strong>Kayıtlı optik şablonu:</strong> başka bir kurumun / yayınevinin optik formu; önce <a asp-controller="Templates" asp-action="Index">Optik Şablonları</a> sayfasında tanıtılır.
+                                <strong>Word'den yapıştır:</strong> soruları Word'den kopyalayıp yapıştırırsınız; program üstünde öğrenci numarası ve cevap yuvarlakları, altında sorular olan sınav kâğıdını hazırlar. Kâğıdı PDF veya Word olarak alırsınız.
+                            </div>
+                            <span asp-validation-for="SheetType" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12" id="templateGroup">
+                            <label asp-for="FormTemplateId" class="form-label"></label>
+                            <select asp-for="FormTemplateId" class="form-select" asp-items="ViewBag.Templates" disabled="@Model.OptionCountLocked">
+                                <option value="">Şablon seçin…</option>
+                            </select>
+                            @if (Model.OptionCountLocked) { <input type="hidden" asp-for="FormTemplateId" /> }
+                            <div class="form-text">Seçenek sayısı şablondan alınır. Listede yoksa: <a asp-controller="Templates" asp-action="Create">yeni şablon oluşturun</a>.</div>
+                            <span asp-validation-for="FormTemplateId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12" id="bookletGroup">
+                            <label asp-for="BookletCount" class="form-label"></label>
+                            <select asp-for="BookletCount" class="form-select">
+                                <option value="1">Tek tür: herkese aynı kitapçık</option>
+                                <option value="2">2 tür: A ve B</option>
+                                <option value="3">3 tür: A, B ve C</option>
+                                <option value="4">4 tür: A, B, C ve D</option>
+                            </select>
+                            <div class="form-text">Soruların sırası kitapçıklara göre değişiyorsa seçin. Her türün cevap anahtarı ayrı okutulur; öğrenci kendi türünün anahtarına göre puanlanır. Optik formu bu ayarı kaydettikten <strong>sonra</strong> yazdırın: forma kitapçık türü alanı eklenir.</div>
+                            <span asp-validation-for="BookletCount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="ScoringMethod" class="form-label"></label>
+                            <select asp-for="ScoringMethod" class="form-select" asp-items="Html.GetEnumSelectList<ScoringMethod>()"></select>
+                            <div class="form-text">Puan, toplam puanın sorulara eşit dağıtılmasıyla hesaplanır. Birden fazla işaretlenen soru yanlış sayılır.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a class="btn btn-light" asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@Model.Id">Vazgeç</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/combo.js" asp-append-version="true"></script>
+    <script src="~/js/exam-form.js" asp-append-version="true"></script>
+    <script>
+        // Kayıtlı şablon seçilince şablon listesi görünür. Seçenek sayısı şablondan veya yapıştırılan sorulardan gelirse gizlenir.
+        (() => {
+            const sheet = document.getElementById('SheetType');
+            const sync = () => {
+                const isTemplate = sheet.value === '@((int)SheetType.KayitliSablon)', isWord = sheet.value === '@((int)SheetType.WordKagidi)';
+                document.getElementById('templateGroup').classList.toggle('d-none', !isTemplate);
+                document.getElementById('optionCountGroup').classList.toggle('d-none', isTemplate || isWord);
+                document.getElementById('bookletGroup').classList.toggle('d-none', isWord || sheet.value === '@((int)SheetType.SerbestKagit)');
+            };
+            sheet.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}

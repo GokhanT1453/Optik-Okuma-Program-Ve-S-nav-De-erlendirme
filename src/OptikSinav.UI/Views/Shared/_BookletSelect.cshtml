@@ -1,0 +1,15 @@
+@model (int Count, string? Value, string Label, bool Invalid)
+@* Kitapçık türü seçimi; yalnızca birden çok kitapçıklı sınavlarda gösterilir. *@
+@if (Model.Count > 1)
+{
+    <div class="col-12">
+        <label for="Booklet" class="form-label">@Model.Label</label>
+        <select id="Booklet" name="Booklet" class="form-select booklet-select @(Model.Invalid && string.IsNullOrEmpty(Model.Value) ? "is-invalid" : "")">
+            <option value="">Seçilmedi</option>
+            @foreach (var letter in Booklets.Letters(Model.Count))
+            {
+                <option value="@letter" selected="@(Model.Value == letter.ToString())">@letter kitapçığı</option>
+            }
+        </select>
+    </div>
+}

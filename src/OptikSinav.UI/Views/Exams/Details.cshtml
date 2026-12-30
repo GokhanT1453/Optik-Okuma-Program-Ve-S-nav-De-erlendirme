@@ -1,0 +1,366 @@
+@model ExamOverview
+@{
+    var e = Model.Exam;
+    ViewData["Title"] = e.Title;
+    var canManage = (await AuthService.AuthorizeAsync(User, AppPolicies.DersSinavYonetimi)).Succeeded;
+    var canEditPapers = ExamWorkflow.CanPerform(e.Status, ExamAction.KagitDuzelt);
+    bool Can(ExamAction a) => ExamWorkflow.CanPerform(e.Status, a);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Courses" asp-action="Details" asp-route-id="@e.CourseId">@e.Course.Code</a></li>
+        <li class="breadcrumb-item active">@e.Title</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@e.Title <partial name="_ExamStatusBadge" model="e.Status" /></h1>
+        <p class="text-muted mb-0">
+            @e.Course.Code — @e.Course.Name · @e.ExamType.GetDisplayName() · @e.ExamDate.ToString("dd.MM.yyyy")
+        </p>
+    </div>
+    @if (e.Status >= ExamStatus.OkumaDevamEdiyor)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            @if (canManage)
+            {
+                <a class="btn btn-outline-primary" asp-controller="Reports" asp-action="Similarity" asp-route-id="@e.Id">Kopya Kontrolü</a>
+            }
+            <a class="btn btn-outline-primary" asp-controller="Reports" asp-action="Exam" asp-route-id="@e.Id">Raporu Görüntüle</a>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <partial name="_WorkflowStepper" model="e.Status" />
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Sınav bilgileri -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Sınav Bilgileri</h2></div>
+            <dl class="info-list card-body mb-0">
+                <dt>Soru Sayısı</dt><dd>@(e.QuestionCount?.ToString() ?? (!Model.IsWord ? "Anahtar okutulunca belirlenir" : Model.WordQuestionCount > 0 ? Model.WordQuestionCount.ToString() : "Sorular yapıştırılınca belirlenir"))</dd>
+                @if (Model.HasBooklets)
+                {
+                    <dt>Kitapçıklar</dt>
+                    <dd>
+                        @string.Join(", ", Booklets.Letters(e.BookletCount))
+                        @if (canManage && e.QuestionCount is > 0)
+                        {
+                            <a class="small ms-1" asp-action="BookletOrder" asp-route-id="@e.Id">@(BookletOrder.Of(e).IsComplete ? "Soru sırası girildi" : "Soru sırasını gir")</a>
+                        }
+                    </dd>
+                }
+                @if (Model.Cancelled.Count > 0)
+                {
+                    <dt>İptal Edilen</dt>
+                    <dd>
+                        @string.Join("; ", Model.Cancelled.OrderBy(c => c.Key).Select(c => (Model.HasBooklets ? $"{c.Key}: " : "") + string.Join(", ", c)))
+                        <span class="text-muted small d-block">@e.CancelRule.GetDisplayName()</span>
+                    </dd>
+                }
+                <dt>Seçenek</dt><dd>@(Model.IsWord && e.QuestionCount is null ? "Sorulardan belirlenir" : $"{e.OptionCount} (A-{(char)('A' + e.OptionCount - 1)})")</dd>
+                <dt>Toplam Puan</dt><dd>@e.TotalPoints.ToString("0.##")</dd>
+                <dt>Puanlama</dt><dd>@e.ScoringMethod.GetDisplayName()</dd>
+                <dt>Kâğıt</dt>
+                <dd>
+                    @if (Model.IsTemplate)
+                    {
+                        <span>Kayıtlı şablon:</span>
+                        @if (e.FormTemplate is not null)
+                        {
+                            <a asp-controller="Templates" asp-action="Edit" asp-route-id="@e.FormTemplate.Id">@e.FormTemplate.Name</a>
+                            <span class="text-muted small">(formda @e.FormTemplate.QuestionCount soru)</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">seçilmemiş</span>
+                        }
+                    }
+                    else if (Model.IsWord)
+                    {
+                        <span>Word'den hazırlanan sınav kâğıdı</span>
+                    }
+                    else
+                    {
+                        @(!Model.IsFreeform ? "Optik form" : Model.FreeformMap is { FromCamera: true } ? "Kendi soru kâğıdınız (kamerayla kaydedildi)" : "Kendi soru kâğıdınız")
+                    }
+                </dd>
+                <dt>Okutulan Kâğıt</dt><dd>@Model.Papers.Count</dd>
+                @if (e.QuestionCount is > 0)
+                {
+                    <dt>Soru Grupları</dt>
+                    <dd>@(Model.GroupedQuestions == 0 ? "Yapılmadı" : $"{Model.GroupedQuestions} / {e.QuestionCount} soru")</dd>
+                }
+                @if (e.FinalizedAt is not null)
+                {
+                    <dt>Kesinleşme</dt><dd>@e.FinalizedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                }
+            </dl>
+            <div class="card-footer bg-white d-flex flex-wrap gap-2">
+                @if (e.SheetType == SheetType.OptikForm)
+                {
+                    <a asp-action="Form" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Optik Formu İndir (PDF)</a>
+                }
+                @if (canManage && Model.IsWord)
+                {
+                    <a asp-controller="WordPaper" asp-action="Index" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Sınav Kâğıdı</a>
+                }
+                @if (canManage && Can(ExamAction.TanimiDuzenle))
+                {
+                    <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Bilgileri Düzenle</a>
+                }
+                @if (canManage && Can(ExamAction.AnahtarDuzelt))
+                {
+                    <a asp-action="CorrectKey" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Anahtarı Düzelt / Soru İptal Et</a>
+                }
+                @if (canManage && e.QuestionCount is > 0)
+                {
+                    <a asp-controller="Topics" asp-action="Exam" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Soruları Konulara Grupla</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Mevcut adım ve yapılabilecek işlemler -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100 step-card">
+            <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Sıradaki Adım</h2></div>
+            <div class="card-body">
+                @switch (e.Status)
+                {
+                    case ExamStatus.Taslak or ExamStatus.AnahtarBekleniyor when Model.IsWord:
+                        <p>@(Model.WordQuestionCount == 0
+                            ? "Sorularınızı Word'den kopyalayıp yapıştırın. Program sınav kâğıdını hazırlar; doğru şıklar da aynı ekranda belli olur, cevap anahtarı ayrıca okutulmaz."
+                            : $"{Model.WordQuestionCount} soru kayıtlı. Doğru şıkları denetleyin, kâğıdı indirip basın ve anahtarı aynı ekrandan onaylayın.")</p>
+                        @if (canManage)
+                        {
+                            <a class="btn btn-primary" asp-controller="WordPaper" asp-action="Index" asp-route-id="@e.Id">@(Model.WordQuestionCount == 0 ? "Soruları Yapıştır →" : "Sınav Kâğıdını Aç →")</a>
+                        }
+                        break;
+
+                    case ExamStatus.Taslak:
+                        @if (Model.IsFreeform && Model.FreeformMap is null or { FromCamera: true })
+                        {
+                            <p>@(Model.FreeformMap is null
+                                ? "Boş soru kâğıdınızı telefonla çekip kaydedin. Şıklar kendiliğinden bulunur; doğru cevapları ekranda işaretleyince öğrenci kâğıtlarını okutabilirsiniz."
+                                : "Soru kâğıdı kaydedildi. Bulunan soruları denetleyip doğru şıkları işaretleyin; hepsi bitince anahtarı aynı ekrandan onaylayın.")</p>
+                            @if (canManage)
+                            {
+                                <a class="btn btn-primary" asp-controller="QuestionPaper" asp-action="Index" asp-route-id="@e.Id">@(Model.FreeformMap is null ? "Soru Kâğıdını Kaydet →" : "Doğru Şıkları İşaretle →")</a>
+                            }
+                            break;
+                        }
+                        @if (Model.IsFreeform)
+                        {
+                            <p>Sınav PDF'iniz yüklendi. Aşağıdaki soru haritasını kontrol edin; hatasızsa tanımı tamamlayın.</p>
+                        }
+                        else
+                        {
+                            <p>Sınav taslak durumunda. Bilgiler doğruysa tanımı tamamlayın; ardından cevap anahtarı okutulabilir.</p>
+                        }
+                        @if (canManage)
+                        {
+                            <form asp-action="CompleteDefinition" asp-route-id="@e.Id" method="post">
+                                <button class="btn btn-primary">Tanımı Tamamla →</button>
+                            </form>
+                        }
+                        break;
+
+                    case ExamStatus.AnahtarBekleniyor:
+                        var fromCamera = Model.IsFreeform && Model.FreeformMap is null or { FromCamera: true }; // PDF'siz: anahtar ekranda işaretlenir
+                        var baselineMissing = Model.IsFreeform && Model.FreeformMap is not { BaselineComplete: true };
+                        @if (fromCamera)
+                        {
+                            <p>@(baselineMissing ? "Boş soru kâğıdınızı telefonla çekip kaydedin; doğru cevapları aynı ekranda işaretlersiniz."
+                                : "Doğru şıkları ekranda işaretleyip anahtarı onaylayın. İsterseniz doğru şıkları yuvarlak içine aldığınız bir kâğıdı anahtar olarak da okutabilirsiniz.")</p>
+                        }
+                        else if (baselineMissing)
+                        {
+                            <div class="alert alert-warning">Önce aşağıdaki <strong>3. adımda</strong> boş öğretmen kopyasının tüm sayfalarını okutun. Okuma bu kâğıda göre yapılır.</div>
+                        }
+                        else if (Model.IsFreeform)
+                        {
+                            <p>İkinci öğretmen kopyasında doğru şıkları yuvarlak içine alın ve <strong>tüm sayfalarını</strong> cevap anahtarı olarak okutun. Anahtar onaylanmadan öğrenci kâğıdı okutulamaz.</p>
+                        }
+                        else if (Model.HasBooklets)
+                        {
+                            <p>Her kitapçığın cevap anahtarını <strong>ayrı ayrı</strong> okutun. Hepsi okutulunca birlikte onaylanır; ondan önce öğrenci kâğıdı okutulamaz.</p>
+                        }
+                        else
+                        {
+                            <p>Cevap anahtarını okutun. <strong>İlk okutulan kâğıt cevap anahtarıdır</strong>; soru sayısı ondan belirlenir. Anahtar onaylanmadan öğrenci kâğıdı okutulamaz.</p>
+                        }
+                        @foreach (var key in Model.Keys)
+                        {
+                            <div class="mb-3">
+                                <div class="small text-muted mb-1">
+                                    @(Model.HasBooklets ? $"{key.Booklet} kitapçığı" : "Son okutulan anahtar") (sürüm @key.Version, @key.Answers.Length soru)
+                                    @if (Model.HasBooklets) { <a class="ms-1" asp-action="ScanKey" asp-route-id="@e.Id" asp-route-booklet="@key.Booklet">Yeniden okut</a> }
+                                </div>
+                                <partial name="_AnswerGrid" model="key.Answers" />
+                            </div>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (fromCamera && canManage)
+                            {
+                                <a class="btn btn-primary" asp-controller="QuestionPaper" asp-action="Index" asp-route-id="@e.Id">@(baselineMissing ? "Soru Kâğıdını Kaydet →" : "Doğru Şıkları İşaretle →")</a>
+                            }
+                            @if (!baselineMissing && Model.HasBooklets)
+                            {
+                                @for (var i = 0; i < Model.MissingKeys.Count; i++)
+                                {
+                                    <a class="btn @(i == 0 ? "btn-primary" : "btn-outline-primary")" asp-action="ScanKey" asp-route-id="@e.Id" asp-route-booklet="@Model.MissingKeys[i]">@Model.MissingKeys[i] Anahtarını Okut</a>
+                                }
+                            }
+                            else if (!baselineMissing)
+                            {
+                                <a class="btn @(Model.Keys.Count == 0 && !fromCamera ? "btn-primary" : "btn-outline-primary")" asp-action="ScanKey" asp-route-id="@e.Id">
+                                    @(fromCamera ? "Anahtarı Kâğıttan Okut" : Model.Keys.Count == 0 ? "Cevap Anahtarını Okut" : "Yeniden Okut")
+                                </a>
+                            }
+                            @if (canManage && Model.Keys.Count > 0 && Model.MissingKeys.Count == 0)
+                            {
+                                <form asp-action="ApproveKey" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Cevap anahtarı onaylansın mı? Onaydan sonra öğrenci kâğıtları bu anahtara göre puanlanacak.');">
+                                    <button class="btn btn-success">@(Model.HasBooklets ? "Anahtarları" : "Anahtarı") Onayla ✓</button>
+                                </form>
+                            }
+                        </div>
+                        break;
+
+                    case ExamStatus.AnahtarOnaylandi:
+                        <p>Cevap anahtarı onaylandı. Öğrenci kâğıtlarını okutmaya başlayabilirsiniz.</p>
+                        @foreach (var key in Model.Keys)
+                        {
+                            <div class="mb-3">
+                                @if (Model.HasBooklets) { <div class="small text-muted mb-1">@key.Booklet kitapçığı</div> }
+                                <partial name="_KeyGrid" model="(key.Answers, (IReadOnlySet<int>)Model.Cancelled[key.Booklet].ToHashSet())" />
+                            </div>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-primary" asp-action="ScanPaper" asp-route-id="@e.Id">Öğrenci Kâğıdı Okut →</a>
+                            <a class="btn btn-outline-primary" asp-controller="BulkScan" asp-action="Index" asp-route-id="@e.Id">Toplu Okut</a>
+                            @if (canManage)
+                            {
+                                <form asp-action="ReopenKey" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Anahtar onayı geri alınsın mı?');">
+                                    <button class="btn btn-outline-secondary">Anahtarı Yeniden Aç</button>
+                                </form>
+                            }
+                        </div>
+                        break;
+
+                    case ExamStatus.OkumaDevamEdiyor:
+                        <p>Okuma devam ediyor: <strong>@Model.Papers.Count</strong> kâğıt okundu@(Model.PendingReviewCount > 0 ? $", {Model.PendingReviewCount} kâğıt kontrol bekliyor" : "").</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-primary" asp-action="ScanPaper" asp-route-id="@e.Id">Okumaya Devam Et</a>
+                            <a class="btn btn-outline-primary" asp-controller="BulkScan" asp-action="Index" asp-route-id="@e.Id">Toplu Okut</a>
+                            <form asp-action="FinishReading" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Tüm kâğıtlar okutuldu mu? Okuma bitirilecek.');">
+                                <button class="btn btn-outline-success">Okumayı Bitir →</button>
+                            </form>
+                        </div>
+                        break;
+
+                    case ExamStatus.KontrolBekliyor:
+                        @if (Model.PendingReviewCount > 0)
+                        {
+                            <div class="alert alert-warning">Kesinleştirmeden önce <a asp-action="Review">kontrol kuyruğundaki</a> <strong>@Model.PendingReviewCount</strong> kâğıdı düzeltin.</div>
+                        }
+                        else
+                        {
+                            <p>Tüm kâğıtlar puanlandı. Sonuçları kontrol edip kesinleştirin. Kesinleşen sonuçlar değiştirilemez.</p>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (canManage)
+                            {
+                                <form asp-action="Finalize" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Sonuçlar kesinleştirilsin mi? Bu işlemden sonra değişiklik yapılamaz.');">
+                                    <button class="btn btn-success" disabled="@(Model.PendingReviewCount > 0)">Sonuçları Kesinleştir ✓</button>
+                                </form>
+                            }
+                            <form asp-action="BackToReading" asp-route-id="@e.Id" method="post">
+                                <button class="btn btn-outline-secondary">← Okumaya Geri Dön</button>
+                            </form>
+                        </div>
+                        break;
+
+                    default:
+                        <p class="mb-3">Sonuçlar kesinleşti. Raporları görüntüleyebilir veya Excel olarak indirebilirsiniz.</p>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-primary" asp-controller="Reports" asp-action="Exam" asp-route-id="@e.Id">Rapor</a>
+                            <a class="btn btn-outline-primary" asp-controller="Reports" asp-action="Excel" asp-route-id="@e.Id">Excel İndir</a>
+                        </div>
+                        break;
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.IsFreeform)
+{
+    <partial name="_FreeformCard" model="Model" />
+}
+
+@if (Model.Papers.Count > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 fw-bold mb-0">Okutulan Kâğıtlar</h2>
+            @if (Model.PendingReviewCount > 0)
+            {
+                <span class="badge text-bg-danger">@Model.PendingReviewCount kontrol bekliyor</span>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Öğrenci No</th><th>Ad Soyad</th>@if (Model.HasBooklets) { <th class="text-center">Kitapçık</th> }<th class="text-center">D</th><th class="text-center">Y</th><th class="text-center">B</th><th class="text-end">Net</th><th class="text-end">Puan</th><th>Durum</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Papers)
+                    {
+                        <tr class="@(p.Status == PaperStatus.KontrolGerekli ? "table-danger-subtle" : "")">
+                            <td>@(p.ReadStudentNumber ?? "—")</td>
+                            <td>@(p.ReadStudentName ?? "—")</td>
+                            @if (Model.HasBooklets) { <td class="text-center">@(p.Booklet?.ToString() ?? "—")</td> }
+                            @if (p.Result is not null)
+                            {
+                                <td class="text-center text-success">@p.Result.CorrectCount</td>
+                                <td class="text-center text-danger">@p.Result.WrongCount</td>
+                                <td class="text-center text-muted">@p.Result.BlankCount</td>
+                                <td class="text-end">@p.Result.Net.ToString("0.##")</td>
+                                <td class="text-end fw-semibold">@p.Result.Score.ToString("0.##")</td>
+                            }
+                            else
+                            {
+                                <td colspan="5" class="small text-danger">@p.ReviewReason</td>
+                            }
+                            <td><partial name="_PaperStatusBadge" model="p.Status" /></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="EditPaper" asp-route-id="@e.Id" asp-route-paperId="@p.Id">@(canEditPapers ? "Düzelt" : "Gör")</a>
+                                @if (canEditPapers)
+                                {
+                                    <form asp-action="DeletePaper" asp-route-id="@e.Id" asp-route-paperId="@p.Id" method="post" class="d-inline" onsubmit="return confirm('Bu kâğıt kaydı silinsin mi?');">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Sil</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.IsFreeform)
+    {
+        <partial name="_PaperCameraAssets" />
+    }
+}

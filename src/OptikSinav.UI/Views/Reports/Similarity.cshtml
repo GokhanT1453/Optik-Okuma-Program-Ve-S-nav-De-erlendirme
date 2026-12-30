@@ -1,0 +1,87 @@
+@model SimilarityReport
+@{
+    var e = Model.Exam;
+    ViewData["Title"] = "Kopya Kontrolü";
+    var others = Model.Pairs.Where(p => p.Level == SimilarityLevel.Olagan && p.PValue < 1).Take(10).ToList();
+    var high = Model.Flagged.Count(p => p.Level == SimilarityLevel.Yuksek);
+}
+
+<nav aria-label="breadcrumb" class="no-print">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Exam" asp-route-id="@e.Id">Rapor · @e.Course.Code</a></li>
+        <li class="breadcrumb-item active">Kopya Kontrolü</li>
+    </ol>
+</nav>
+
+<div class="page-head">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Kopya Kontrolü</h1>
+        <p class="text-muted mb-0">@e.Title · @e.ExamDate.ToString("dd.MM.yyyy")</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Yazdır / PDF</button>
+</div>
+
+<div class="alert alert-warning">
+    <strong>Bu sonuç kopya kanıtı değildir.</strong> Hangi kâğıtların yan yana incelenmesi gerektiğini gösterir. Oturma düzenine ve kâğıtların aslına bakmadan karar vermeyin.
+    Aynı kaynaktan birlikte çalışan öğrenciler de benzer yanlışlar yapabilir.
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Karşılaştırılan kâğıt</span><span class="stat-value">@Model.Papers.Count</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">Kâğıt çifti</span><span class="stat-value">@Model.Pairs.Count</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card @(high > 0 ? "stat-alert" : "")"><span class="stat-label">Yüksek benzerlik</span><span class="stat-value">@high</span></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><span class="stat-label">İncelenmeli</span><span class="stat-value">@(Model.Flagged.Count - high)</span></div></div>
+</div>
+
+@if (Model.PendingReview > 0)
+{
+    <div class="alert alert-info">Kontrol bekleyen @Model.PendingReview kâğıt karşılaştırmaya girmedi. Önce <a asp-controller="Exams" asp-action="Review">kontrol kuyruğunu</a> tamamlayın.</div>
+}
+@if (e.BookletCount > 1)
+{
+    <div class="alert alert-info">Yalnızca <strong>aynı kitapçığı</strong> alan öğrenciler karşılaştırıldı: @string.Join(", ", Model.Papers.Values.GroupBy(p => p.Booklet).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()} kâğıt")). Farklı kitapçıklarda soruların yeri değiştiği için cevaplar yan yana konamaz.</div>
+}
+@if (Model.SmallClass && Model.Pairs.Count > 0)
+{
+    <div class="alert alert-info">Karşılaştırılan kâğıt sayısı az (@(e.BookletCount > 1 ? "en küçük kitapçık grubunda " : "")@Model.SmallestGroup). Hangi yanlış şıkların sık seçildiği az kâğıttan iyi anlaşılmadığı için sonuçlar daha az güvenilirdir.</div>
+}
+
+@if (Model.Pairs.Count == 0)
+{
+    <div class="empty-state">Karşılaştırma için @(e.BookletCount > 1 ? "aynı kitapçığı alan " : "")en az iki puanlanmış kâğıt gerekir.</div>
+}
+else if (Model.Pairs.All(p => p.Compared < SimilarityAnalysis.MinCompared))
+{
+    <div class="empty-state">Bu sınavda kopya kontrolü yapılamadı: iki kâğıtta en az @SimilarityAnalysis.MinCompared ortak cevaplanmış soru gerekir.</div>
+}
+else if (Model.Flagged.Count == 0)
+{
+    <div class="empty-state">Tesadüfle açıklanamayacak benzerlikte kâğıt bulunmadı.</div>
+}
+else
+{
+    foreach (var g in Model.Groups)
+    {
+        <div class="alert alert-danger">Birbirine benzeyen @g.Count kâğıtlık grup: @string.Join(", ", g.Select(id => Model.Papers[id].StudentName)).</div>
+    }
+    <div class="card shadow-sm">
+        <div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">İncelenmesi gereken çiftler</h2></div>
+        <partial name="_PairTable" model="(Model, Model.Flagged)" />
+    </div>
+}
+
+@if (others.Count > 0)
+{
+    <details class="mt-4">
+        <summary class="text-muted">Olağan sayılan en benzer @others.Count çifti göster</summary>
+        <div class="card shadow-sm mt-2"><partial name="_PairTable" model="(Model, (IReadOnlyList<PairSimilarity>)others)" /></div>
+    </details>
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-body small text-muted">
+        <h2 class="h6 fw-bold text-body">Nasıl hesaplanıyor?</h2>
+        <p>Her kâğıt çifti karşılaştırılır. Aynı doğru cevaplar tek başına belirti sayılmaz; başarılı öğrenciler zaten aynı doğruları yapar. En güçlü belirti, ikisinin de <strong>aynı yanlış şıkkı</strong> işaretlemesidir. Sınıfın çoğunun düştüğü yanlış az, kimsenin seçmediği yanlış çok ağırlık alır.</p>
+        <p class="mb-0">"Tesadüfen beklenen çift", kimse kopya çekmeseydi bu sınıfta en az bu kadar benzer kaç çift çıkacağını gösterir: 0,001 binde bir demektir. Cevaplarının neredeyse tamamı doğru olan kâğıtlarda ve sorular öğrencilere farklı sırada verildiyse bu yöntem kopyayı gösteremez.</p>
+    </div>
+</div>
